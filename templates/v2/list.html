@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% block content %}
+<h1 class="text-xl font-bold text-[#14532D] dark:text-emerald-300">{{ title }}</h1>
+{% if extra %}<p class="text-sm text-slate-500 mt-1">{{ extra }}</p>{% endif %}
+{% if create_url %}<p class="mt-2"><a href="{{ create_url }}" class="btn-primary">{{ create_label or 'Add' }}</a></p>{% endif %}
+{% if rows %}
+<div class="overflow-x-auto mt-2"><table class="tbl">
+<thead><tr>{% for k,l in cols %}<th>{{ l }}</th>{% endfor %}{% if detail_prefix %}<th></th>{% endif %}</tr></thead>
+<tbody>{% for r in rows %}<tr>
+{% for k,l in cols %}<td>{{ r[k] }}</td>{% endfor %}
+{% if detail_prefix %}<td><a class="link" href="{{ detail_prefix }}/{{ r['id'] }}">Open</a></td>{% endif %}
+</tr>{% endfor %}</tbody></table></div>
+{% else %}<p class="empty">No records yet.</p>{% endif %}
+{% endblock %}

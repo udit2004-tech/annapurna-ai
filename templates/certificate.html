@@ -1,0 +1,6 @@
+{% extends "base.html" %}{% block content %}
+<div class="bg-white p-8 rounded shadow max-w-lg mx-auto text-center">
+<h1 class="text-2xl font-bold">Certificate of Contribution</h1>
+<p class="mt-4">This page genuinely verifies contribution #{{ c.id }} on the Annapurna AI server.</p>
+<p class="mt-2"><strong>{{ c.org_name }}</strong> contributed <strong>₹{{ c.amount }}</strong> to <strong>{{ c.inst_name or 'Annapurna AI' }}</strong> on {{ c.created_at }}.</p>
+<p class="text-sm mt-3">This is a demonstration certificate. It is not a government certification or official CSR recognition.</p></div>{% endblock %}

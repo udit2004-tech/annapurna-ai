@@ -1,0 +1,22 @@
+{% extends "base.html" %}{% block content %}
+<h1 class="text-3xl font-bold mb-4">Create donation (surplus food)</h1>
+<form method="post" class="bg-white p-6 rounded shadow max-w-lg space-y-3">
+<label class="block">Food name *<input name="food_name" required class="w-full border rounded px-3 py-2"></label>
+<label class="block">Food category *<select name="category" class="w-full border rounded px-3 py-2">{% for c in ['rice','dal','vegetables','bread','dairy','mixed'] %}<option>{{ c }}</option>{% endfor %}</select></label>
+<label class="block">Food type *<select name="food_type" class="w-full border rounded px-3 py-2">{% for t in ['veg','non-veg','vegan','jain'] %}<option>{{ t }}</option>{% endfor %}</select></label>
+<label class="block">Quantity *<input name="quantity" type="number" step="0.1" min="0.1" required class="w-full border rounded px-3 py-2"></label>
+<label class="block">Unit<select name="unit" class="w-full border rounded px-3 py-2"><option>kg</option><option>portions</option><option>litres</option></select></label>
+<label class="block">Portions (if known)<input name="portions" type="number" min="0" class="w-full border rounded px-3 py-2"></label>
+<label class="block">Preparation date *<input name="prep_date" type="date" required class="w-full border rounded px-3 py-2"></label>
+<label class="block">Preparation time<input name="prep_time" type="time" class="w-full border rounded px-3 py-2"></label>
+<label class="block">Storage method<input name="storage_method" placeholder="e.g. Hot holding / Refrigerated / Room temperature" class="w-full border rounded px-3 py-2"></label>
+<label class="block">Temperature (°C, where relevant)<input name="temperature" type="number" step="0.1" class="w-full border rounded px-3 py-2"></label>
+<label class="block">Packaging<input name="packaging" class="w-full border rounded px-3 py-2"></label>
+<label class="block">Allergen information<input name="allergens" placeholder="e.g. Contains wheat, dairy" class="w-full border rounded px-3 py-2"></label>
+<label class="block">Pickup location *<input name="pickup_location" required class="w-full border rounded px-3 py-2"></label>
+<label class="block">Available from<input name="pickup_start" type="datetime-local" class="w-full border rounded px-3 py-2"></label>
+<label class="block">Pickup deadline *<input name="pickup_end" type="datetime-local" required class="w-full border rounded px-3 py-2"></label>
+<label class="block">Contact person<input name="contact_person" value="{{ user.name }}" class="w-full border rounded px-3 py-2"></label>
+<label class="block">Special instructions<textarea name="instructions" class="w-full border rounded px-3 py-2"></textarea></label>
+<button type="submit" class="bg-emerald-700 text-white px-5 py-2 rounded font-bold">Submit Donation</button></form>
+<p class="text-sm mt-3">The donation is saved as Pending Safety Review and is not published as eligible until safety screening passes.</p>{% endblock %}

@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% block content %}
+<h1 class="text-3xl font-bold mb-2">Zero-waste recipe generator</h1>
+<p class="text-sm mb-4">Rule-based engine — it matches a small built-in recipe catalogue by ingredient overlap. No external AI service is connected.</p>
+<form method="post" class="bg-white p-6 rounded shadow max-w-lg space-y-3">
+<label class="block">Available ingredients (comma separated) *<input name="ingredients" required value="{{ ingredients }}" placeholder="rice, vegetables, dal" class="w-full border rounded px-3 py-2"></label>
+<label class="block">Dietary preference<select name="dietary" class="w-full border rounded px-3 py-2">{% for d in ['any','veg','vegan','non-veg'] %}<option {% if dietary==d %}selected{% endif %}>{{ d }}</option>{% endfor %}</select></label>
+<button type="submit" class="bg-emerald-700 text-white px-4 py-2 rounded">Generate Recipe</button></form>
+{% if results %}<div class="space-y-3 mt-4">{% for r in results %}
+<div class="bg-white p-4 rounded shadow"><h2 class="font-bold">{{ r.name }} — {{ r.match_pct }}% of its ingredients supplied · ~{{ r.time_min }} min</h2>
+<p class="text-sm">Uses your: {{ r.used|join(', ') }} · Still needed: {{ r.missing|join(', ') or 'nothing' }}</p>
+<p class="text-sm">Ingredients: {{ r.ingredients|join(', ') }}</p>
+<ol class="list-decimal ml-5 text-sm">{% for s in r.steps %}<li>{{ s }}</li>{% endfor %}</ol>
+<p class="text-sm text-red-700">Allergen caution: {{ r.allergens }}</p></div>{% endfor %}</div>{% endif %}
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% block content %}
+<h1 class="text-xl font-bold text-[#14532D] dark:text-emerald-300">{{ org.name }}</h1>
+<p class="text-sm text-slate-500">{{ org.org_type or org.type }} · {{ org.city }} · Verification: <b>{{ org.verification_status or 'pending' }}</b></p>
+<p class="text-sm mt-1">{{ org.description or '' }}</p>
+{% if user and user.role == 'super_admin' %}
+<form method="post" action="/organizations/{{ org.id }}/verify" class="flex gap-2 mt-2">
+<select name="status" class="inp w-auto"><option value="verified">verified</option><option value="rejected">rejected</option><option value="pending">pending</option></select>
+<button class="btn-primary">Set Verification</button></form>{% endif %}
+<h2 class="font-bold mt-3 mb-1">Branches</h2>
+{% if branches %}<table class="tbl"><thead><tr><th>Name</th><th>City</th><th>Address</th></tr></thead>
+<tbody>{% for b in branches %}<tr><td>{{ b.name }}</td><td>{{ b.city }}</td><td>{{ b.address }}</td></tr>{% endfor %}</tbody></table>
+{% else %}<p class="empty">No branches yet.</p>{% endif %}
+{% if user and user.role in ('super_admin','institution_admin') %}
+<p class="mt-2"><a href="/organizations/{{ org.id }}/branches/add" class="btn-primary">Add Branch</a></p>{% endif %}
+{% endblock %}

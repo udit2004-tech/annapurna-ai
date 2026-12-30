@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% block content %}
+<h1 class="text-xl font-bold text-[#14532D] dark:text-emerald-300">Purchase Orders</h1>
+<form method="post" action="/purchase-orders" class="card mt-2 max-w-xl">
+<label class="lbl">Supplier</label><select name="supplier_id" class="inp">{% for s in suppliers %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}</select>
+<label class="lbl mt-2">Items (description + quantities)</label><textarea name="items" rows="2" class="inp" required></textarea>
+<label class="lbl mt-2">Total (₹)</label><input name="total" type="number" step="0.01" class="inp" required>
+<button class="btn-primary mt-2">Create Purchase Order (Draft)</button></form>
+{% if rows %}<table class="tbl mt-3"><thead><tr><th>ID</th><th>Supplier</th><th>Items</th><th>Total (₹)</th><th>Status</th><th>Action</th></tr></thead>
+<tbody>{% for r in rows %}<tr><td>{{ r.id }}</td><td>{{ r.supplier_name or '—' }}</td><td>{{ r.items }}</td><td>{{ r.total }}</td><td>{{ r.status }}</td>
+<td><form method="post" action="/purchase-orders/{{ r.id }}/status" class="flex gap-1">
+<select name="status" class="inp w-auto"><option value="approved">approved</option><option value="received">received</option><option value="cancelled">cancelled</option></select>
+<button class="btn-secondary">Update</button></form></td></tr>{% endfor %}</tbody></table>
+{% else %}<p class="empty">No purchase orders yet.</p>{% endif %}
+{% endblock %}

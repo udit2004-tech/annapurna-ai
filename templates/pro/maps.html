@@ -1,0 +1,35 @@
+{% extends "base.html" %}{% block content %}
+<h1 class="text-xl font-bold text-[#14532D] dark:text-emerald-300">{{ title }}</h1>
+<p class="text-sm text-slate-500 mt-1">{{ note }}</p>
+{% if maps_configured %}
+<div id="gmap" style="height:420px" class="rounded mt-2 border"></div>
+<p class="text-sm mt-1">Google Maps is configured. Markers: donations (orange) and verified NGOs (green). Click a donation marker for a Google Maps navigation link.</p>
+{% else %}
+<div id="map" style="height:420px" class="rounded mt-2 border"></div>
+<p class="text-sm mt-1">Google Maps is not configured, so the Leaflet fallback map is shown with the same real markers. Set GOOGLE_MAPS_API_KEY to use Google Maps (see GOOGLE_MAPS_SETUP.md).</p>
+{% endif %}
+<h2 class="font-bold mt-3 mb-1">Eligible donations</h2>
+<div class="overflow-x-auto"><table class="tbl"><thead><tr><th>Food</th><th>Qty</th><th>Pickup</th><th>Pickup by</th><th>Navigate</th></tr></thead><tbody>
+{% for d in donations %}<tr><td>{{ d.food_name }}</td><td>{{ d.quantity }} {{ d.unit }}</td><td>{{ d.pickup_location }}</td><td>{{ d.pickup_end }}</td><td><a class="link" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination={{ d.lat }},{{ d.lng }}">Directions</a></td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}
+{% block scripts %}
+{% if maps_configured %}
+<script src="https://maps.googleapis.com/maps/api/js?key={{ maps_key }}"></script>
+<script>
+const map=new google.maps.Map(document.getElementById('gmap'),{center:{lat:18.5204,lng:73.8567},zoom:12});
+{% for d in donations %}new google.maps.Marker({position:{lat:{{ d.lat }},lng:{{ d.lng }}},map,title:"{{ d.food_name }} — {{ d.quantity }} {{ d.unit }}"});
+{% endfor %}{% for n in ngos %}new google.maps.Marker({position:{lat:{{ n.lat }},lng:{{ n.lng }}},map,title:"NGO: {{ n.name }}",icon:'http://maps.google.com/mapfiles/ms/icons/green-dot.png'});
+{% endfor %}
+</script>
+{% else %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const map=L.map('map').setView([18.5204,73.8567],12);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(map);
+{% for d in donations %}L.marker([{{ d.lat }},{{ d.lng }}]).addTo(map).bindPopup("{{ d.food_name }} — {{ d.quantity }} {{ d.unit }}<br><a target='_blank' href='https://www.google.com/maps/dir/?api=1&destination={{ d.lat }},{{ d.lng }}'>Directions</a>");
+{% endfor %}{% for n in ngos %}L.marker([{{ n.lat }},{{ n.lng }}]).addTo(map).bindPopup("NGO: {{ n.name }}");
+{% endfor %}
+</script>
+{% endif %}
+{% endblock %}

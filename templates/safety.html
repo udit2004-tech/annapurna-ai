@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% block content %}
+<h1 class="text-3xl font-bold mb-2">Food safety checklist — {{ d.food_name }}</h1>
+<p class="text-sm mb-4">This checklist is a screening step, not a safety certification. Spoilage reports block redistribution. FSSAI guidance: hot food ≥ 60°C, cold food ≤ 5°C.</p>
+<form method="post" class="bg-white p-6 rounded shadow max-w-lg space-y-3">
+<label class="flex gap-2"><input type="checkbox" name="clean_area"> Clean preparation area</label>
+<label class="flex gap-2"><input type="checkbox" name="suitable_containers"> Suitable containers</label>
+<label class="flex gap-2"><input type="checkbox" name="packaging_ok"> Appropriate packaging</label>
+<label class="block">Storage information<input name="storage_method" value="{{ d.storage_method or '' }}" class="w-full border rounded px-3 py-2"></label>
+<label class="block">Preparation time<input name="prep_time" type="time" value="{{ d.prep_time or '' }}" class="w-full border rounded px-3 py-2"></label>
+<label class="block">Temperature (°C)<input name="temperature" type="number" step="0.1" value="{{ d.temperature if d.temperature is not none else '' }}" class="w-full border rounded px-3 py-2"></label>
+<label class="block">Safe transportation plan<textarea name="transport_plan" class="w-full border rounded px-3 py-2"></textarea></label>
+<label class="block">Allergen disclosure<textarea name="allergen_disclosure" class="w-full border rounded px-3 py-2">{{ d.allergens or '' }}</textarea></label>
+<label class="flex gap-2 text-red-700 font-semibold"><input type="checkbox" name="spoilage_observed"> Spoilage or contamination observed</label>
+<label class="block">Responsible person confirmation *<input name="confirmed_by" required placeholder="Your full name" class="w-full border rounded px-3 py-2"></label>
+<button type="submit" class="bg-emerald-700 text-white px-5 py-2 rounded font-bold">Submit safety review</button></form>{% endblock %}

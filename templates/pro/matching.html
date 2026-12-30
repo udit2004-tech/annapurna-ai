@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% block content %}
+<h1 class="text-xl font-bold text-[#14532D] dark:text-emerald-300">{{ title }}</h1>
+<p class="text-sm text-slate-500 mt-1">{{ note }}</p>
+<p class="text-sm mt-1">Donation: <strong>{{ donation.food_name }}</strong> — {{ donation.quantity }} {{ donation.unit }}, {{ donation.food_type }}, {{ donation.category }}, pickup by {{ donation.pickup_end }}.</p>
+<p class="text-sm">Weights: distance {{ weights.distance }}%, food {{ weights.food }}%, capacity {{ weights.capacity }}%, pickup {{ weights.pickup }}%, storage/transport {{ weights.storage }}%.</p>
+{% if ranked %}
+<div class="overflow-x-auto mt-2"><table class="tbl"><thead><tr><th>Score</th><th>NGO</th><th>Distance (straight-line)</th><th>Why</th><th>Missing / warnings</th><th></th></tr></thead><tbody>
+{% for r in ranked %}<tr><td><strong>{{ r.score }}</strong></td><td>{{ r.recipient.name }}</td><td>{{ r.distance_km if r.distance_km is not none else 'unknown' }} km</td>
+<td class="text-sm">{{ r.reasons|join(' ') }}</td><td class="text-sm text-amber-700">{{ (r.missing|join(', ')) }}{% if r.warnings %} — {{ r.warnings|join(' ') }}{% endif %}</td>
+<td><a class="link" href="/donations/{{ donation.id }}">Open donation</a></td></tr>{% endfor %}
+</tbody></table></div>
+{% else %}<p class="empty">No verified NGOs are available for matching right now.</p>{% endif %}
+<p class="text-sm mt-2">The NGO accepts or rejects from the marketplace / requests page — matching never auto-accepts.</p>
+{% endblock %}

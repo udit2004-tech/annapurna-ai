@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% block content %}
+<h1 class="text-xl font-bold text-[#14532D] dark:text-emerald-300">Reports & Exports</h1>
+<p class="text-sm text-slate-500 mt-1">CSV exports use real database records, filtered to your organisation (super admin sees all).</p>
+<table class="tbl mt-2"><thead><tr><th>Report</th><th>Rows</th><th>Download</th></tr></thead>
+<tbody>{% for name,(sql,cols) in exports.items() %}<tr><td>{{ name|title }}</td><td>{{ counts[name] }}</td>
+<td><a class="link" href="/reports/{{ name }}.csv">Download CSV</a></td></tr>{% endfor %}</tbody></table>
+{% endblock %}

@@ -1,0 +1,31 @@
+{% extends "base.html" %}{% block content %}
+<h1 class="text-3xl font-bold">{{ d.food_name }}</h1>
+<p class="text-stone-600">{{ d.category }} · {{ d.food_type }} · {{ d.quantity }} {{ d.unit }} · {{ d.inst_name or '' }}</p>
+<div class="grid md:grid-cols-2 gap-4 mt-4">
+<div class="bg-white p-5 rounded shadow space-y-1">
+<p><strong>Status:</strong> {{ d.status }} · <strong>Safety:</strong> {{ d.safety_status }}</p>
+<p>Prepared: {{ d.prep_date }} {{ d.prep_time or '' }} · Storage: {{ d.storage_method or '—' }} · Temp: {{ d.temperature if d.temperature is not none else '—' }}°C</p>
+<p>Packaging: {{ d.packaging or '—' }} · Allergens: {{ d.allergens or 'Not specified' }}</p>
+<p>Pickup: {{ d.pickup_location }} · by {{ d.pickup_end }}</p>
+<p>Contact: {{ d.contact_person or '' }} {{ d.contact_phone or '' }}</p>
+<p>Instructions: {{ d.instructions or '—' }}</p>
+{% if user.role in ['institution_admin','kitchen_manager'] and d.institution_id==user.institution_id %}
+<a href="/donations/{{ d.id }}/safety" class="inline-block mt-2 border px-3 py-1 rounded bg-white">Safety checklist</a>
+<a href="/matching/{{ d.id }}" class="inline-block mt-2 border px-3 py-1 rounded bg-white">View matching recipients</a>{% endif %}</div>
+<div class="bg-white p-5 rounded shadow">
+<h2 class="font-bold mb-2">Request this food</h2>
+{% if user.role=='ngo' %}
+{% if my_req %}<p>Your latest request: <strong>{{ my_req.status }}</strong> ({{ my_req.quantity }} {{ d.unit }})</p>
+{% if my_req.status=='pending' %}<form method="post" action="/requests/{{ my_req.id }}/cancel" onsubmit="return confirm('Cancel this request?')"><button class="border px-3 py-1 rounded mt-2">Cancel request</button></form>{% endif %}
+{% if my_req.status=='accepted' %}<form method="post" action="/requests/{{ my_req.id }}/confirm-receipt"><button class="bg-emerald-700 text-white px-3 py-1 rounded mt-2">Confirm receipt (after delivery)</button></form>{% endif %}
+{% elif d.status in ['eligible','requested'] %}
+<form method="post" action="/donations/{{ d.id }}/request" class="flex gap-2"><input name="quantity" type="number" step="0.1" min="0.1" max="{{ d.quantity }}" required placeholder="Quantity ({{ d.unit }})" class="border rounded px-3 py-2 w-40"><button class="bg-emerald-700 text-white px-4 py-2 rounded">Request Food</button></form>
+{% else %}<p>This donation is not currently eligible ({{ d.status }}).</p>{% endif %}
+{% else %}<p>Only verified NGO / Recipient accounts can request food.</p>{% endif %}
+<h2 class="font-bold mt-4 mb-2">Requests</h2>
+{% for r in reqs %}<p class="text-sm">{{ r.ngo_name }} — {{ r.quantity }} {{ d.unit }} — {{ r.status }}{% if r.reason %} ({{ r.reason }}){% endif %}</p>{% else %}<p class="text-sm">No requests yet.</p>{% endfor %}
+<h2 class="font-bold mt-4 mb-2">Safety history</h2>
+{% for c in checks %}<p class="text-sm">{{ c.created_at }} — {{ c.status }} — {{ c.notes or '' }}</p>{% else %}<p class="text-sm">No safety review yet.</p>{% endfor %}</div></div>
+{% if matches %}<div class="bg-white p-5 rounded shadow mt-4"><h2 class="font-bold">Suggested recipients (matching)</h2>
+{% for m in matches %}<p class="text-sm">{{ m.recipient.name }} — score {{ m.score }}/100 · {{ m.distance_km if m.distance_km is not none else 'distance unknown' }} km (straight-line) · {{ m.reasons|join(' ') }}</p>{% endfor %}</div>{% endif %}
+{% endblock %}

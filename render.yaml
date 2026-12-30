@@ -1,0 +1,17 @@
+# Render blueprint — deploy from GitHub with this file in the repo root.
+# Free tier warning: the filesystem is ephemeral, so the SQLite database
+# and uploads reset on redeploy/restart. Use it for a public demo only.
+# For durable data, use PythonAnywhere (see DEPLOYMENT_GUIDE.md) or a paid
+# Render instance with a persistent disk + PostgreSQL.
+services:
+  - type: web
+    name: annapurna-ai
+    env: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn wsgi:application --bind 0.0.0.0:$PORT --workers 1 --timeout 120
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: PYTHON_VERSION
+        value: "3.12"

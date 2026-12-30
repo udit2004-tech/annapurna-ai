@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% block content %}
+<h1 class="text-xl font-bold text-white drop-shadow">Rewards & Leaderboard</h1>
+<p class="text-sm text-slate-500 mt-1">Points come only from verified outcomes: 50 points + 1 per kg for each delivered donation, 40 points per completed volunteer delivery. Self-reported activity earns nothing.</p>
+{% if mine %}<div class="card mt-2">Your points: <strong>{{ mine.points }}</strong> — badge: <strong>{{ mine.badge }}</strong></div>
+{% else %}<div class="card mt-2">You have no verified points yet — complete a delivered donation or delivery to earn your first badge.</div>{% endif %}
+<div class="overflow-x-auto mt-2"><table class="tbl"><thead><tr><th>#</th><th>Name</th><th>Role</th><th>Points</th><th>Badge</th></tr></thead><tbody>
+{% for r in board %}<tr><td>{{ loop.index }}</td><td>{{ r.name }}</td><td>{{ r.role }}</td><td>{{ r.points }}</td><td>{{ r.badge }}</td></tr>
+{% else %}<tr><td colspan="5">No verified contributions yet.</td></tr>{% endfor %}
+</tbody></table></div>{% endblock %}

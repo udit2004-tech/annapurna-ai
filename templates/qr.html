@@ -1,0 +1,4 @@
+{% extends "base.html" %}{% block content %}
+<div class="bg-white p-6 rounded shadow max-w-md mx-auto text-center"><h1 class="text-2xl font-bold">QR verification — assignment #{{ a.id }}</h1>
+<img src="{{ qr_path }}" alt="QR code for assignment verification" class="mx-auto my-4 w-56 h-56">
+<p class="text-sm">Scan at handover. This is a real server-side, one-time, expiring token (expires {{ a.qr_expires }}). Verification page: <a class="underline break-all" href="/verify/{{ a.qr_token }}">/verify/{{ a.qr_token }}</a></p></div>{% endblock %}

@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% block content %}
+<h1 class="text-3xl font-bold mb-2">Map — donations &amp; recipients</h1>
+<p class="text-sm mb-4">Leaflet map. Coordinates are labelled demonstration coordinates unless a user entered real ones. No real NGO locations are invented.</p>
+<div id="map" class="rounded shadow" style="height:480px"></div>
+{% endblock %}{% block scripts %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const map=L.map('map').setView([18.5204,73.8567],12);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap contributors'}).addTo(map);
+fetch('/api/map-data').then(r=>r.json()).then(d=>{
+ d.donations.forEach(x=>{L.marker([x.lat,x.lng]).addTo(map).bindPopup(`<b>${x.food_name}</b><br>${x.quantity} ${x.unit}<br>${x.pickup_location}<br><a href="/donations/${x.id}">View donation</a>`);});
+ d.recipients.forEach(x=>{L.marker([x.lat,x.lng]).addTo(map).bindPopup(`<b>${x.name}</b><br>Recipient · ${x.city||''}`);});
+ if(!d.donations.length&&!d.recipients.length){L.marker([18.5204,73.8567]).addTo(map).bindPopup('No eligible donations on the map right now.');}
+});</script>{% endblock %}

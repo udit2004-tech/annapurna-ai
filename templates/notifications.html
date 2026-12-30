@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% block content %}
+<h1 class="text-3xl font-bold mb-4">Notifications</h1>
+<form method="post" action="/notifications/read-all" class="mb-3"><button class="border bg-white px-3 py-1 rounded">Mark all as read</button></form>
+{% if rows %}<div class="space-y-2">{% for n in rows %}
+<div class="bg-white p-4 rounded shadow {% if not n.is_read %}border-l-4 border-amber-500{% endif %}">
+<p class="font-bold">{{ n.title }}</p><p class="text-sm">{{ n.body }}</p><p class="text-xs text-stone-500">{{ n.created_at }}{% if n.link %} · <a class="underline" href="{{ n.link }}">Open record</a>{% endif %}</p>
+{% if not n.is_read %}<form method="post" action="/notifications/read/{{ n.id }}"><button class="text-sm underline mt-1">Mark as read</button></form>{% endif %}</div>{% endfor %}</div>
+{% else %}<div class="bg-white p-6 rounded shadow">No notifications.</div>{% endif %}
+{% endblock %}

@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% block content %}
+<h1 class="text-xl font-bold text-white drop-shadow">Privacy & Consent</h1>
+<p class="text-sm text-slate-500 mt-1">Your choices, stored and respected. Beneficiary personal information is never shown publicly.</p>
+<form method="post" class="space-y-2 mt-2">
+{% for k in keys %}<label class="block text-sm"><input type="checkbox" name="{{ k }}" {% if consents.get(k) %}checked{% endif %}>
+{{ k.replace('_',' ').title() }}</label>{% endfor %}
+<button class="btn-primary" type="submit">Save privacy preferences</button></form>
+<p class="mt-4"><a class="btn-secondary" href="/v4/privacy/export">Download my data (JSON)</a></p>
+<p class="text-sm text-slate-500 mt-2">To delete your account, create a support ticket in the Support Centre with category "Account" — an admin will verify and process it so records needed for food-safety audit are handled lawfully.</p>
+{% endblock %}

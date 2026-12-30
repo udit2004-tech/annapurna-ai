@@ -1,0 +1,42 @@
+{% extends "base.html" %}{% block content %}
+<h1 class="text-xl font-bold text-[#14532D] dark:text-emerald-300">{{ title }}</h1>
+<p class="text-sm text-slate-500 mt-1">All numbers come from real database records. Demo data is labelled as such in the seed data.</p>
+<form method="get" class="card mt-2 flex flex-wrap gap-2 items-end">
+<div><label class="lbl" for="start">From</label><input id="start" name="start" type="date" value="{{ start }}" class="inp"></div>
+<div><label class="lbl" for="end">To</label><input id="end" name="end" type="date" value="{{ end }}" class="inp"></div>
+<div><label class="lbl" for="org">Organisation</label><select id="org" name="org" class="inp"><option value="">All</option>{% for o in orgs %}<option value="{{ o.id }}" {% if org==o.id|string %}selected{% endif %}>{{ o.name }}</option>{% endfor %}</select></div>
+<div><label class="lbl" for="category">Category</label><select id="category" name="category" class="inp"><option value="">All</option>{% for c in cats %}<option {% if cat==c.category %}selected{% endif %}>{{ c.category }}</option>{% endfor %}</select></div>
+<button class="btn-primary" type="submit">Apply filters</button>
+<a class="btn-secondary" href="/pro/reports/export/donations.csv">Download donations CSV</a>
+<a class="btn-secondary" href="/pro/reports/export/donations.xlsx">Excel</a>
+<a class="btn-secondary" href="/pro/reports/export/donations.pdf">PDF</a>
+</form>
+<div class="grid grid-cols-2 md:grid-cols-4 gap-2 mt-2">
+{% for label, value in [("Total users", counts.users), ("Organisations", counts.orgs), ("Verified NGOs", counts.verified_ngos), ("Total donations", counts.donations), ("Available donations", counts.available), ("Accepted donations", counts.accepted), ("Completed deliveries", counts.delivered), ("Pending deliveries", counts.pending_deliveries), ("Active volunteers", counts.active_volunteers), ("Food rescued (kg)", counts.rescued_kg), ("Estimated meals", counts.meals), ("Waste recorded (kg)", counts.waste_kg)] %}
+<div class="kpi"><p class="text-xl font-bold">{{ value }}</p><p class="text-xs text-slate-500">{{ label }}</p></div>
+{% endfor %}</div>
+<p class="text-sm mt-2">Pending KYC approvals: <strong>{{ pending_kyc }}</strong> — review them under <a class="link" href="/admin">Admin</a>. Google Maps: {% if maps_configured %}configured{% else %}not configured — Leaflet fallback is used{% endif %}.</p>
+<h2 class="font-bold mt-3 mb-1">Alerts</h2>
+{% if alerts %}<ul class="text-sm list-disc pl-5">{% for a in alerts %}<li>{{ a }}</li>{% endfor %}</ul>{% else %}<p class="empty">No inventory or expiry alerts.</p>{% endif %}
+<h2 class="font-bold mt-3 mb-1">Charts (live data)</h2>
+<div class="grid md:grid-cols-2 gap-2">
+<div class="card"><h3 class="font-bold text-sm">Donations by month</h3><canvas id="cMonth" height="140"></canvas></div>
+<div class="card"><h3 class="font-bold text-sm">Donation status</h3><canvas id="cStatus" height="140"></canvas></div>
+<div class="card"><h3 class="font-bold text-sm">Food rescued by category (kg)</h3><canvas id="cCat" height="140"></canvas></div>
+<div class="card"><h3 class="font-bold text-sm">Waste trend (kg / month)</h3><canvas id="cWaste" height="140"></canvas></div>
+</div>
+<h2 class="font-bold mt-3 mb-1">Recent activity</h2>
+{% if recent %}<div class="overflow-x-auto"><table class="tbl"><thead><tr><th>When</th><th>User</th><th>Action</th><th>Details</th></tr></thead><tbody>{% for r in recent %}<tr><td>{{ r.created_at }}</td><td>{{ r.user_id }}</td><td>{{ r.action }}</td><td>{{ r.details }}</td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="empty">No audit records yet.</p>{% endif %}
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+fetch('/pro/api/admin-stats').then(r=>r.json()).then(d=>{
+  const mk=(id,type,labels,values,label)=>{new Chart(document.getElementById(id),{type,data:{labels,datasets:[{label,data:values,backgroundColor:'#14532D'}]},options:{responsive:true,plugins:{legend:{display:type==='bar'}}}});};
+  mk('cMonth','bar',d.donations_by_month.map(x=>x.label),d.donations_by_month.map(x=>x.value),'Donations');
+  mk('cStatus','doughnut',d.donation_status.map(x=>x.label),d.donation_status.map(x=>x.value),'Status');
+  mk('cCat','bar',d.rescued_by_category.map(x=>x.label),d.rescued_by_category.map(x=>x.value),'kg rescued');
+  mk('cWaste','line',d.waste_trend.map(x=>x.label),d.waste_trend.map(x=>x.value),'kg waste');
+}).catch(()=>{});
+</script>
+{% endblock %}

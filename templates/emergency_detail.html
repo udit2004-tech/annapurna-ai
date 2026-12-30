@@ -1,0 +1,5 @@
+{% extends "base.html" %}{% block content %}
+<h1 class="text-3xl font-bold">{{ ev.name }}</h1><p>{{ ev.event_date }} · Urgency: {{ ev.urgency }} · Pickup: {{ ev.pickup_location }} · Contact: {{ ev.contact }}</p>
+<h2 class="font-bold mt-4 mb-2">Linked donation items &amp; distribution progress</h2>
+{% for d in donations %}<div class="bg-white p-4 rounded shadow mb-2"><a class="underline font-bold" href="/donations/{{ d.id }}">{{ d.food_name }}</a><p class="text-sm">{{ d.quantity }} {{ d.unit }} · {{ d.status }} · {{ d.safety_status }}</p></div>{% else %}<p>No donation items.</p>{% endfor %}
+{% endblock %}

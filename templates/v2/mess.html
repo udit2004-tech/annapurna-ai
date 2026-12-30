@@ -1,0 +1,19 @@
+{% extends "base.html" %}{% block content %}
+<h1 class="text-xl font-bold text-[#14532D] dark:text-emerald-300">Mess Management</h1>
+<div class="flex flex-wrap gap-2 mt-2"><a href="/mess/book" class="btn-primary">Book a Meal</a></div>
+<h2 class="font-bold mt-3 mb-1">Students</h2>
+<form method="post" action="/mess" class="card flex flex-wrap gap-2 items-end">
+<div><label class="lbl">Name</label><input name="name" class="inp" required></div>
+<div><label class="lbl">Hostel</label><input name="hostel" class="inp"></div>
+<div><label class="lbl">Room</label><input name="room" class="inp"></div>
+<div><label class="lbl">Phone</label><input name="phone" class="inp"></div>
+<button class="btn-primary">Register Student</button></form>
+{% if students %}<table class="tbl mt-2"><thead><tr><th>Name</th><th>Hostel</th><th>Room</th><th>Phone</th></tr></thead>
+<tbody>{% for s in students %}<tr><td>{{ s.name }}</td><td>{{ s.hostel }}</td><td>{{ s.room }}</td><td>{{ s.phone }}</td></tr>{% endfor %}</tbody></table>
+{% else %}<p class="empty">No students registered yet.</p>{% endif %}
+<h2 class="font-bold mt-3 mb-1">Recent Meal Bookings</h2>
+{% if bookings %}<table class="tbl"><thead><tr><th>Student</th><th>Date</th><th>Meal</th><th>Status</th><th></th></tr></thead>
+<tbody>{% for b in bookings %}<tr><td>{{ b.student_name }}</td><td>{{ b.meal_date }}</td><td>{{ b.meal }}</td><td>{{ b.status }}</td>
+<td><a class="link" href="/mess/pass/{{ b.id }}">Meal Pass</a></td></tr>{% endfor %}</tbody></table>
+{% else %}<p class="empty">No meal bookings yet.</p>{% endif %}
+{% endblock %}

@@ -1,0 +1,81 @@
+{% extends "base.html" %}{% block content %}
+<div class="relative overflow-hidden rounded-2xl mb-2">
+<img src="{{ url_for('static', filename='img/vegetables.jpg') }}" alt="Rescue Before Expiry" class="banner-img">
+<div class="absolute inset-0" style="background:linear-gradient(90deg,rgba(5,46,22,.78),rgba(20,83,45,.25) 60%,transparent)"></div>
+<span class="chip absolute left-2 bottom-2">Rescue Before Expiry</span>
+</div>
+<h1 class="text-xl font-bold text-white drop-shadow">Rescue Before Expiry</h1>
+<p class="text-sm text-slate-500 mt-1">{{ note }}</p>
+{% if expired_now %}<p class="text-sm mt-2 px-3 py-2 rounded glass-flash text-amber-900" role="alert">{{ expired_now }} donation(s) past their pickup deadline were just expired and removed from the marketplace.</p>{% endif %}
+<div class="grid grid-cols-2 md:grid-cols-4 gap-2 mt-2">
+<div class="kpi"><p class="text-xl font-bold">{{ urgent|length }}</p><p class="text-xs text-slate-500">Urgent donations (≤2 hours left)</p></div>
+<div class="kpi"><p class="text-xl font-bold">{{ eligible|length }}</p><p class="text-xs text-slate-500">Eligible / requested donations</p></div>
+<div class="kpi"><p class="text-xl font-bold">{{ batches|length }}</p><p class="text-xs text-slate-500">Inventory batches expiring ≤7 days</p></div>
+<div class="kpi"><p class="text-xl font-bold">{{ kg_at_risk }}</p><p class="text-xs text-slate-500">Quantity at risk (batch units)</p></div>
+</div>
+
+<h2 class="font-bold mt-4 mb-1">Donations by pickup deadline</h2>
+{% if eligible %}
+<div class="overflow-x-auto"><table class="tbl"><thead><tr><th>Food</th><th>Qty</th><th>Pickup</th><th>Deadline</th><th>Time left</th><th>Status</th><th></th></tr></thead><tbody>
+{% for d in eligible %}<tr{% if d.urgent %} class="text-red-700 font-semibold"{% endif %}>
+<td>{{ d.food_name }}{% if d.urgent %} — URGENT{% endif %}</td><td>{{ d.quantity }} {{ d.unit }}</td><td>{{ d.pickup_location }}</td>
+<td>{{ d.pickup_end }}</td><td><span class="countdown" data-end="{{ d.pickup_end }}">{{ d.hours_left }} h left</span></td><td>{{ d.status }}</td>
+<td class="whitespace-nowrap"><a class="link" href="/donations/{{ d.id }}">Open</a>
+{% if d.status in ('eligible','requested') %}<form method="post" action="/pro/rescue/alert/{{ d.id }}" class="inline"><button class="btn-secondary" type="submit">Alert NGOs</button></form>{% endif %}</td></tr>{% endfor %}
+</tbody></table></div>
+{% else %}<p class="empty">No eligible donations right now.</p>{% endif %}
+
+<h2 class="font-bold mt-4 mb-1">Inventory expiring within 7 days</h2>
+{% if batches %}
+<div class="space-y-2">
+{% for b in batches %}
+<div class="card">
+<p class="text-sm"><strong>{{ b.item_name }}</strong> — {{ b.qty }} {{ b.item_unit }}, expires {{ b.expiry_date }}
+{% if b.already_expired %}<span class="text-red-700 font-semibold">— already expired: do not donate, record as waste.</span>
+{% elif b.days_left == 0 %}<span class="text-red-700 font-semibold">— expires today.</span>
+{% else %}— {{ b.days_left }} day(s) left.{% endif %}
+Stored at {{ b.storage_location or '—' }}{% if b.org_name %} ({{ b.org_name }}){% endif %}.</p>
+{% if b.active_donation_id %}
+<p class="text-sm mt-1">A donation from this batch is already active: <a class="link" href="/donations/{{ b.active_donation_id }}">donation #{{ b.active_donation_id }}</a>. The same quantity cannot be donated twice.</p>
+{% elif b.already_expired %}
+<p class="text-sm mt-1"><a class="link" href="/waste">Record this batch as waste</a> so the loss is counted honestly.</p>
+{% elif can_donate %}
+<form method="post" action="/pro/rescue/inventory/{{ b.id }}/donate" class="flex flex-wrap gap-2 items-end mt-2">
+<div><label class="lbl" for="qty-{{ b.id }}">Quantity ({{ b.item_unit }})</label><input id="qty-{{ b.id }}" name="quantity" type="number" step="0.1" min="0.1" max="{{ b.qty }}" value="{{ b.qty }}" class="inp" required></div>
+<div><label class="lbl" for="ft-{{ b.id }}">Food type</label><select id="ft-{{ b.id }}" name="food_type" class="inp"><option value="veg">Vegetarian</option><option value="non-veg">Non-vegetarian</option><option value="vegan">Vegan</option><option value="jain">Jain</option></select></div>
+<div><label class="lbl" for="pack-{{ b.id }}">Packaging</label><input id="pack-{{ b.id }}" name="packaging" class="inp" placeholder="e.g. Steel containers" required></div>
+<div><label class="lbl" for="stor-{{ b.id }}">Storage method</label><input id="stor-{{ b.id }}" name="storage_method" class="inp" value="{{ b.storage_location or '' }}" placeholder="e.g. Cold storage" required></div>
+<div><label class="lbl" for="loc-{{ b.id }}">Pickup location</label><input id="loc-{{ b.id }}" name="pickup_location" class="inp" value="{{ b.org_name or '' }}" required></div>
+<div><label class="lbl" for="alg-{{ b.id }}">Allergens (optional)</label><input id="alg-{{ b.id }}" name="allergens" class="inp" placeholder="None / not specified"></div>
+<button class="btn-primary" type="submit">Create donation</button>
+</form>
+<p class="text-xs text-slate-500 mt-1">Next step is the food-safety checklist — nothing is offered to NGOs until screening passes.</p>
+{% else %}
+<p class="text-sm mt-1">A kitchen manager or institution admin from this organisation can turn this batch into a donation.</p>
+{% endif %}
+</div>
+{% endfor %}
+</div>
+{% else %}<p class="empty">No inventory batches expire within 7 days for your organisation.</p>{% endif %}
+
+<h2 class="font-bold mt-4 mb-1">Recently expired (removed from marketplace)</h2>
+{% if recently_expired %}
+<div class="overflow-x-auto"><table class="tbl"><thead><tr><th>Food</th><th>Qty</th><th>Pickup deadline was</th><th></th></tr></thead><tbody>
+{% for d in recently_expired %}<tr><td>{{ d.food_name }}</td><td>{{ d.quantity }} {{ d.unit }}</td><td>{{ d.pickup_end }}</td><td><a class="link" href="/donations/{{ d.id }}">Open</a></td></tr>{% endfor %}
+</tbody></table></div>
+{% else %}<p class="empty">No expired donations.</p>{% endif %}
+{% endblock %}
+{% block scripts %}
+<script>
+function tick(){
+  document.querySelectorAll('.countdown').forEach(el=>{
+    const end=new Date(el.dataset.end.replace(' ','T'));
+    const mins=Math.round((end-new Date())/60000);
+    el.textContent = mins<0 ? 'expired — refresh to remove' :
+      mins<60 ? mins+' min left' :
+      Math.floor(mins/60)+' h '+(mins%60)+' min left';
+  });
+}
+tick(); setInterval(tick,60000);
+</script>
+{% endblock %}

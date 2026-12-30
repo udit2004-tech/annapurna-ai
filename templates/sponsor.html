@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% block content %}
+<h1 class="text-3xl font-bold mb-4">Sponsor impact</h1>
+<p class="text-sm mb-4">Impact is calculated from completed deliveries funded at supported institutions. No government certification or official CSR recognition is claimed.</p>
+{% if user.role=='sponsor' %}
+<form method="post" class="bg-white p-6 rounded shadow max-w-lg space-y-3 mb-4">
+<label class="block">Organisation name<input name="org_name" value="{{ sponsor.org_name if sponsor else user.name }}" class="w-full border rounded px-3 py-2"></label>
+<label class="block">Institution to support<select name="institution_id" class="w-full border rounded px-3 py-2">{% for i in insts %}<option value="{{ i.id }}">{{ i.name }}</option>{% endfor %}</select></label>
+<label class="block">Amount (₹) *<input name="amount" type="number" step="1" min="1" required class="w-full border rounded px-3 py-2"></label>
+<label class="block">Note<input name="note" class="w-full border rounded px-3 py-2"></label>
+<button type="submit" class="bg-emerald-700 text-white px-4 py-2 rounded">Record contribution</button></form>{% endif %}
+<h2 class="font-bold mb-2">Contribution records</h2>
+{% for c in contribs %}<div class="bg-white p-4 rounded shadow mb-2"><p>₹{{ c.amount }} → {{ c.inst_name }} · {{ c.created_at }}</p><a class="underline text-sm" href="/certificate/{{ c.id }}">View / verify certificate</a></div>{% else %}<p>No contributions yet.</p>{% endfor %}
+{% endblock %}

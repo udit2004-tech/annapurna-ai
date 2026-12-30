@@ -1,0 +1,29 @@
+{% extends "base.html" %}{% block content %}
+{% set _t = (title or '')|lower %}
+{% if 'restaurant' in _t or 'mess' in _t %}{% set _banner = 'img/thali-2.jpg' %}
+{% elif 'hotel' in _t %}{% set _banner = 'img/buffet.jpg' %}
+{% elif 'ngo' in _t or 'volunteer' in _t or 'distribution' in _t %}{% set _banner = 'img/volunteers.jpg' %}
+{% elif 'inventor' in _t %}{% set _banner = 'img/vegetables.jpg' %}
+{% elif 'benefic' in _t or 'find' in _t or 'assistance' in _t %}{% set _banner = 'img/community.jpg' %}
+{% elif 'ai' in _t or 'kitchen' in _t or 'forecast' in _t %}{% set _banner = 'img/chef.jpg' %}
+{% elif 'finance' in _t or 'donation' in _t or 'sponsor' in _t %}{% set _banner = 'img/donation.jpg' %}
+{% else %}{% set _banner = 'img/hero-thali.jpg' %}{% endif %}
+<div class="relative overflow-hidden rounded-2xl mb-2">
+<img src="{{ url_for('static', filename=_banner) }}" alt="{{ title }}" class="banner-img">
+<div class="absolute inset-0" style="background:linear-gradient(90deg,rgba(5,46,22,.75),rgba(20,83,45,.25) 60%,transparent)"></div>
+<span class="chip absolute left-2 bottom-2">{{ title }}</span>
+</div>
+<h1 class="text-xl font-bold text-white drop-shadow">{{ title }}</h1>
+{% if subtitle %}<p class="text-sm text-slate-500 mt-1">{{ subtitle }}</p>{% endif %}
+<div class="grid grid-cols-2 md:grid-cols-4 gap-2 mt-2">
+{% for k in kpis %}<div class="kpi"><p class="text-xl font-bold">{{ k.value }}</p><p class="text-xs text-slate-500">{{ k.label }}</p></div>{% endfor %}
+</div>
+{% if links %}<div class="flex flex-wrap gap-2 mt-2">{% for l in links %}<a href="{{ l.url }}" class="btn-secondary">{{ l.label }}</a>{% endfor %}</div>{% endif %}
+{% if note %}<p class="text-xs text-slate-500 mt-2">{{ note }}</p>{% endif %}
+{% if extra_rows %}{% for heading, rows in extra_rows.items() %}
+<h2 class="font-bold mt-3 mb-1">{{ heading }}</h2>
+{% if rows %}<div class="overflow-x-auto"><table class="tbl"><thead><tr>
+{% for k in rows[0].keys() %}<th>{{ k }}</th>{% endfor %}</tr></thead>
+<tbody>{% for r in rows %}<tr>{% for k in r.keys() %}<td>{{ r[k] }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
+{% else %}<p class="empty">No records.</p>{% endif %}{% endfor %}{% endif %}
+{% endblock %}

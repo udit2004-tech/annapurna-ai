@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% block content %}
+<h1 class="text-xl font-bold text-[#14532D] dark:text-emerald-300">Announcements</h1>
+<form method="post" action="/admin/announcements" class="card mt-2 max-w-xl">
+<label class="lbl">Title</label><input name="title" class="inp" required>
+<label class="lbl mt-2">Body</label><textarea name="body" rows="3" class="inp"></textarea>
+<label class="lbl mt-2">Audience</label><select name="audience" class="inp"><option value="all">all</option><option value="restaurants">restaurants</option><option value="ngos">ngos</option><option value="volunteers">volunteers</option><option value="beneficiaries">beneficiaries</option></select>
+<button class="btn-primary mt-2">Publish Announcement</button></form>
+{% if rows %}<table class="tbl mt-3"><thead><tr><th>Title</th><th>Body</th><th>Audience</th><th>Date</th></tr></thead>
+<tbody>{% for r in rows %}<tr><td>{{ r.title }}</td><td>{{ r.body }}</td><td>{{ r.audience }}</td><td>{{ r.created_at }}</td></tr>{% endfor %}</tbody></table>
+{% else %}<p class="empty">No announcements yet.</p>{% endif %}
+{% endblock %}

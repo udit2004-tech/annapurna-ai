@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% block content %}
+<h1 class="text-xl font-bold text-white drop-shadow">Food Images — {{ d.food_name }}</h1>
+<div class="flex flex-wrap gap-2 mt-2">
+{% for im in images %}<img src="/uploads/donations/{{ im.filename }}" alt="Food photo for {{ d.food_name }}" style="width:180px;height:130px;object-fit:cover;border-radius:10px">
+{% else %}<p class="empty">No images uploaded for this donation yet.</p>{% endfor %}</div>
+{% if can_upload %}<form method="post" enctype="multipart/form-data" class="mt-3">
+<label class="lbl" for="images">Upload up to 5 PNG/JPG food photos</label>
+<input id="images" name="images" type="file" accept=".png,.jpg,.jpeg" multiple class="inp">
+<button class="btn-primary" type="submit">Upload images</button></form>{% endif %}
+<p class="text-sm mt-2"><a class="link" href="/donations/{{ d.id }}">Back to donation</a></p>
+{% endblock %}

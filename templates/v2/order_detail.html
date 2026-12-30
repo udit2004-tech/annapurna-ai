@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% block content %}
+<h1 class="text-xl font-bold text-[#14532D] dark:text-emerald-300">Order #{{ order.id }}</h1>
+<p class="text-sm text-slate-500">Customer: {{ order.customer_name }} · Source: {{ order.source }} · Status: <b>{{ order.status }}</b> · Total: ₹{{ order.total }}</p>
+<table class="tbl mt-2"><thead><tr><th>Item</th><th>Qty</th><th>Price (₹)</th></tr></thead>
+<tbody>{% for i in items %}<tr><td>{{ i.item_name }}</td><td>{{ i.qty }}</td><td>{{ i.price }}</td></tr>{% endfor %}</tbody></table>
+<form method="post" action="/restaurant/orders/{{ order.id }}/status" class="flex gap-2 mt-2">
+<select name="status" class="inp w-auto">
+{% for s in ['preparing','ready','served','billed','cancelled'] %}<option value="{{ s }}">{{ s }}</option>{% endfor %}</select>
+<button class="btn-primary">Advance Status</button></form>
+{% endblock %}

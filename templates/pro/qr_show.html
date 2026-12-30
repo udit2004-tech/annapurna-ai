@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% block content %}
+<h1 class="text-xl font-bold text-[#14532D] dark:text-emerald-300">{{ title }}</h1>
+<p class="text-sm text-slate-500 mt-1">Kind: {{ kind }} — token shown once only; only its SHA-256 hash is stored. Expires in 24 hours, single-use, revocable.</p>
+<img src="{{ qr_path }}" alt="Secure QR code" class="mt-2 border rounded bg-white p-2" style="max-width:260px">
+<p class="text-sm mt-2 break-all">Verification URL token: <code>{{ token }}</code></p>
+<form method="post" action="/pro/qr/{{ qid }}/revoke" class="mt-2"><button class="btn-secondary" type="submit">Revoke this QR code</button></form>
+{% endblock %}

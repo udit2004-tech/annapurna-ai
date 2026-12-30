@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% block content %}
+<h1 class="text-xl font-bold text-[#14532D] dark:text-emerald-300">Complaints</h1>
+<form method="post" action="/complaints" class="card mt-2 max-w-xl">
+<label class="lbl">Subject</label><input name="subject" class="inp" required>
+<label class="lbl mt-2">Details</label><textarea name="text" rows="3" class="inp"></textarea>
+<button class="btn-primary mt-2">Submit Complaint</button></form>
+{% if rows %}<table class="tbl mt-3"><thead><tr><th>ID</th><th>Subject</th><th>Status</th><th>Response</th><th>Action</th></tr></thead>
+<tbody>{% for r in rows %}<tr><td>{{ r.id }}</td><td>{{ r.subject }}</td><td>{{ r.status }}</td><td>{{ r.response or '' }}</td>
+<td>{% if user and user.role in ('super_admin','institution_admin') and r.status != 'resolved' %}
+<form method="post" action="/complaints/{{ r.id }}/resolve" class="flex gap-1"><input name="response" class="inp" placeholder="Response"><button class="btn-secondary">Resolve</button></form>
+{% endif %}</td></tr>{% endfor %}</tbody></table>
+{% else %}<p class="empty">No complaints yet.</p>{% endif %}
+{% endblock %}

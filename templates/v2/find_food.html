@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% block content %}
+<h1 class="text-xl font-bold text-[#14532D] dark:text-emerald-300">Find Free Food</h1>
+<p class="text-sm text-slate-500 mt-1">Free meals and distribution events near you. No personal details of beneficiaries are shown here.</p>
+<h2 class="font-bold mt-3 mb-1">Available Surplus Food (eligible donations)</h2>
+{% if donations %}<table class="tbl"><thead><tr><th>Food</th><th>Category</th><th>Qty</th><th>Pickup location</th><th>Pickup by</th></tr></thead>
+<tbody>{% for d in donations %}<tr><td>{{ d.food_name }}</td><td>{{ d.category }}</td><td>{{ d.quantity }} {{ d.unit }}</td><td>{{ d.pickup_location }}</td><td>{{ d.pickup_end }}</td></tr>{% endfor %}</tbody></table>
+{% else %}<p class="empty">No eligible donations right now.</p>{% endif %}
+<h2 class="font-bold mt-3 mb-1">Open Distribution Events</h2>
+{% if distributions %}<table class="tbl"><thead><tr><th>Location</th><th>Date</th><th>Capacity</th><th>Status</th></tr></thead>
+<tbody>{% for d in distributions %}<tr><td>{{ d.location }}</td><td>{{ d.dist_date }}</td><td>{{ d.capacity }}</td><td>{{ d.status }}</td></tr>{% endfor %}</tbody></table>
+{% else %}<p class="empty">No distribution events scheduled right now.</p>{% endif %}
+<p class="mt-3"><a href="/assistance/new" class="btn-primary">Request Food Assistance</a> <a href="/assistance/track" class="btn-secondary">Track My Request</a></p>
+{% endblock %}

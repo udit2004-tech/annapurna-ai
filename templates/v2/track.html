@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% block content %}
+<h1 class="text-xl font-bold text-[#14532D] dark:text-emerald-300">Track Assistance Request</h1>
+<form method="post" action="/assistance/track" class="card mt-2 max-w-md">
+<label class="lbl">Request ID</label><input name="request_id" type="number" class="inp" required>
+<label class="lbl mt-2">Phone number</label><input name="phone" class="inp" required>
+<button class="btn-primary mt-2">Track Request</button></form>
+{% if rows %}<table class="tbl mt-3"><thead><tr><th>ID</th><th>Location</th><th>Category</th><th>People</th><th>Status</th><th>Submitted</th></tr></thead>
+<tbody>{% for r in rows %}<tr><td>{{ r.id }}</td><td>{{ r.location }}</td><td>{{ r.category }}</td><td>{{ r.people_count }}</td><td><b>{{ r.status }}</b></td><td>{{ r.created_at }}</td></tr>{% endfor %}</tbody></table>{% endif %}
+{% endblock %}

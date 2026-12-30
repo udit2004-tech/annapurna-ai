@@ -1,0 +1,27 @@
+{% extends "base.html" %}{% block content %}
+<h1 class="text-xl font-bold text-[#14532D] dark:text-emerald-300">Inventory</h1>
+<div class="flex flex-wrap gap-2 mt-2">
+<a href="/inventory/items" class="btn-primary">Items</a>
+<a href="/inventory/batches" class="btn-primary">Add Batch</a>
+<a href="/suppliers" class="btn-secondary">Suppliers</a>
+<a href="/purchase-orders" class="btn-secondary">Purchase Orders</a></div>
+{% if low %}<div class="mt-2 p-2 bg-amber-100 dark:bg-amber-900 rounded text-sm"><b>Low stock:</b>
+{% for i,s in low %}{{ i.name }} ({{ s }} {{ i.unit }}){% if not loop.last %}, {% endif %}{% endfor %}</div>{% endif %}
+{% if expiring %}<div class="mt-2 p-2 bg-red-100 dark:bg-red-900 rounded text-sm"><b>Expiring within 7 days (FEFO — use first):</b>
+{% for b in expiring %}{{ b.item_name }} — {{ b.qty }} by {{ b.expiry_date }}{% if not loop.last %}, {% endif %}{% endfor %}</div>{% endif %}
+<h2 class="font-bold mt-3 mb-1">Stock Levels</h2>
+{% if rows %}<table class="tbl"><thead><tr><th>Item</th><th>Category</th><th>Stock</th><th>Unit</th><th>Low-stock at</th></tr></thead>
+<tbody>{% for i,s in rows %}<tr><td>{{ i.name }}</td><td>{{ i.category }}</td><td><b>{{ s }}</b></td><td>{{ i.unit }}</td><td>{{ i.low_stock_threshold }}</td></tr>{% endfor %}</tbody></table>
+{% else %}<p class="empty">No inventory items yet.</p>{% endif %}
+<h2 class="font-bold mt-3 mb-1">Record a Transaction</h2>
+<form method="post" action="/inventory/transactions" class="card flex flex-wrap gap-2 items-end">
+<div><label class="lbl">Item</label><select name="item_id" class="inp">{% for i,s in rows %}<option value="{{ i.id }}">{{ i.name }}</option>{% endfor %}</select></div>
+<div><label class="lbl">Type</label><select name="kind" class="inp"><option value="add">add</option><option value="consume">consume</option><option value="adjust">adjust</option></select></div>
+<div><label class="lbl">Qty</label><input name="qty" type="number" step="0.01" class="inp" required></div>
+<div><label class="lbl">Note</label><input name="note" class="inp"></div>
+<button class="btn-primary">Record</button></form>
+<h2 class="font-bold mt-3 mb-1">Batches (soonest expiry first)</h2>
+{% if batches %}<table class="tbl"><thead><tr><th>Item</th><th>Qty</th><th>Expiry</th><th>Storage</th></tr></thead>
+<tbody>{% for b in batches %}<tr><td>{{ b.item_name }}</td><td>{{ b.qty }}</td><td>{{ b.expiry_date or '—' }}</td><td>{{ b.storage_location or '' }}</td></tr>{% endfor %}</tbody></table>
+{% else %}<p class="empty">No batches yet.</p>{% endif %}
+{% endblock %}

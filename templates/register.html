@@ -1,0 +1,26 @@
+{% extends "base.html" %}{% block content %}
+<h1 class="text-3xl font-bold mb-4">Create your account</h1>
+<div class="flex gap-2 flex-wrap mb-4">{% for r in ['institution_admin','kitchen_manager','restaurant_manager','hotel_manager','mess_manager','ngo','food_bank_manager','volunteer','sponsor','student','customer','beneficiary','donor'] %}
+<a href="/register?role={{ r }}" class="px-3 py-2 rounded border {% if role==r %}bg-emerald-700 text-white{% else %}bg-white{% endif %}">{{ ROLE_LABELS[r] }}</a>{% endfor %}</div>
+{% if not role %}<p class="bg-white p-4 rounded shadow">Step 1 — choose an account type above. Super Admin is never available in public registration.</p>
+{% else %}<form method="post" class="bg-white p-6 rounded shadow max-w-lg space-y-3">
+<input type="hidden" name="role" value="{{ role }}">
+<p class="text-sm text-stone-500">Step 2 — fields for {{ ROLE_LABELS[role] }} only. * Required.</p>
+<label class="block">Full name *<input name="name" required class="w-full border rounded px-3 py-2" value="{{ form.name or '' }}"></label>
+{% if errors.name %}<p class="text-red-700 text-sm">{{ errors.name }}</p>{% endif %}
+<label class="block">Email *<input name="email" type="email" required class="w-full border rounded px-3 py-2" value="{{ form.email or '' }}"></label>
+{% if errors.email %}<p class="text-red-700 text-sm">{{ errors.email }}</p>{% endif %}
+{% if role in ['institution_admin','kitchen_manager','restaurant_manager','hotel_manager','mess_manager','ngo','food_bank_manager'] %}
+<label class="block">Organisation / institution name *<input name="org_name" required class="w-full border rounded px-3 py-2" value="{{ form.org_name or '' }}"></label>{% endif %}
+{% if errors.org_name %}<p class="text-red-700 text-sm">{{ errors.org_name }}</p>{% endif %}
+<label class="block">City<input name="city" class="w-full border rounded px-3 py-2" value="{{ form.city or 'Pune' }}"></label>
+<label class="block">Phone<input name="phone" class="w-full border rounded px-3 py-2" value="{{ form.phone or '' }}"></label>
+<label class="block">Password *<span class="flex gap-2"><input id="pw" name="password" type="password" required class="flex-1 border rounded px-3 py-2">
+<button type="button" data-toggle-pw="pw" aria-label="Show password" class="border rounded px-2">👁 Show</button></span>
+<span class="text-xs text-stone-500">8+ characters, upper-case, lower-case and a digit.</span></label>
+{% if errors.password %}<p class="text-red-700 text-sm">{{ errors.password }}</p>{% endif %}
+<label class="block">Confirm password *<input name="confirm" type="password" required class="w-full border rounded px-3 py-2"></label>
+{% if errors.confirm %}<p class="text-red-700 text-sm">{{ errors.confirm }}</p>{% endif %}
+<button type="submit" class="bg-emerald-700 text-white px-5 py-2 rounded font-bold">Create account</button>
+<p class="text-sm">Already have an account? <a class="text-emerald-700 underline" href="/login">Log in</a></p></form>{% endif %}
+{% endblock %}

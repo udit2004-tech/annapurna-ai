@@ -1,0 +1,6 @@
+{% extends "base.html" %}{% block content %}
+<h1 class="text-3xl font-bold mb-4">Institutions ({{ total }})</h1>
+<form method="get" class="flex gap-2 mb-4"><input name="q" value="{{ q }}" placeholder="Search institution" class="border rounded px-3 py-2 bg-white"><button class="bg-emerald-700 text-white px-4 py-2 rounded">Search</button></form>
+{% for i in rows %}<div class="bg-white p-4 rounded shadow mb-2"><p class="font-bold">{{ i.name }}</p><p class="text-sm">{{ i.type }} · {{ i.city }} · {{ i.address or '' }}</p></div>{% else %}<div class="bg-white p-6 rounded shadow">No institutions found.</div>{% endfor %}
+{% if pages>1 %}<div class="mt-4 flex gap-2">{% for p in range(1,pages+1) %}<a href="?page={{ p }}&q={{ q }}" class="border px-3 py-1 rounded bg-white {% if p==page %}font-bold{% endif %}">{{ p }}</a>{% endfor %}</div>{% endif %}
+{% endblock %}

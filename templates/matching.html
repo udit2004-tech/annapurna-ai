@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% block content %}
+<h1 class="text-3xl font-bold mb-4">Recipient matching — {{ d.food_name }}</h1>
+<p class="text-sm mb-4">Distances are straight-line (Haversine) distances, labelled as such. No real road routing is claimed.</p>
+{% if ranked %}<div class="space-y-3">{% for m in ranked %}
+<div class="bg-white p-4 rounded shadow"><p class="font-bold">{{ m.recipient.name }} — {{ m.score }}/100</p>
+<p class="text-sm">Distance: {{ m.distance_km if m.distance_km is not none else 'unknown' }} km (straight-line)</p>
+<ul class="list-disc ml-5 text-sm">{% for r in m.reasons %}<li>{{ r }}</li>{% endfor %}</ul></div>{% endfor %}</div>
+{% else %}<div class="bg-white p-6 rounded shadow">No active NGO recipients to match.</div>{% endif %}
+{% endblock %}

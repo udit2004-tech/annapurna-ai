@@ -1,0 +1,19 @@
+{% extends "base.html" %}{% block content %}
+<h1 class="text-3xl font-bold mb-2">Impact analytics</h1>
+<p class="text-sm mb-4">Methodology: only <strong>completed deliveries</strong> count as food saved. Meals supported is an estimate: delivered kg ÷ {{ kg_per_meal }} kg per meal. No double-counting — each donation is counted once, by its final status.</p>
+<form method="get" class="flex gap-2 flex-wrap mb-4 bg-white p-3 rounded shadow">
+<label class="text-sm">From <input type="date" name="from" value="{{ f['from'] }}" class="border rounded px-2 py-1"></label>
+<label class="text-sm">To <input type="date" name="to" value="{{ f['to'] }}" class="border rounded px-2 py-1"></label>
+<select name="institution" class="border rounded px-2 py-1"><option value="">All institutions</option>{% for i in insts %}<option value="{{ i.id }}" {% if f.institution==i.id|string %}selected{% endif %}>{{ i.name }}</option>{% endfor %}</select>
+<select name="category" class="border rounded px-2 py-1"><option value="">All categories</option>{% for c in ['rice','dal','vegetables','bread','dairy','mixed'] %}<option {% if f.category==c %}selected{% endif %}>{{ c }}</option>{% endfor %}</select>
+<select name="meal_type" class="border rounded px-2 py-1"><option value="">All meal types</option>{% for m in ['breakfast','lunch','dinner','snacks'] %}<option {% if f.meal_type==m %}selected{% endif %}>{{ m }}</option>{% endfor %}</select>
+<button class="bg-emerald-700 text-white px-4 py-1 rounded">Apply filters</button></form>
+<div class="grid md:grid-cols-4 gap-4">
+<div class="bg-white p-4 rounded shadow"><p class="text-2xl font-bold">{{ agg.offered }}</p><p>Food offered ({{ "%.0f"|format(agg.offered_kg or 0) }} kg)</p></div>
+<div class="bg-white p-4 rounded shadow"><p class="text-2xl font-bold">{{ req.c }}</p><p>Food requested ({{ req.a }} accepted)</p></div>
+<div class="bg-white p-4 rounded shadow"><p class="text-2xl font-bold">{{ agg.delivered }}</p><p>Completed deliveries ({{ "%.0f"|format(agg.delivered_kg or 0) }} kg saved)</p></div>
+<div class="bg-white p-4 rounded shadow"><p class="text-2xl font-bold">~{{ meals }}</p><p>Estimated meals supported</p></div></div>
+<div class="grid md:grid-cols-2 gap-4 mt-4">
+<div class="bg-white p-4 rounded shadow"><h2 class="font-bold">Food category breakdown</h2>{% for c in cats %}<p>{{ c.category }} — {{ "%.0f"|format(c.kg) }} kg</p>{% else %}<p>No analytics data for these filters.</p>{% endfor %}</div>
+<div class="bg-white p-4 rounded shadow"><h2 class="font-bold">Trend (last 14 days)</h2>{% for t in trend %}<p>{{ t.day }} — {{ "%.0f"|format(t.kg) }} kg offered</p>{% else %}<p>No trend data yet.</p>{% endfor %}</div></div>
+{% endblock %}

@@ -1,0 +1,24 @@
+{% extends "base.html" %}{% block content %}
+<h1 class="text-xl font-bold text-white drop-shadow">Support Centre</h1>
+<form method="post" class="space-y-2 mt-2 max-w-xl">
+<div><label class="lbl">Category</label><select name="category" class="inp w-full">
+{% for c in categories %}<option value="{{ c }}">{{ c.replace('_',' ').title() }}</option>{% endfor %}</select></div>
+<div><label class="lbl">Subject</label><input name="subject" class="inp w-full" required></div>
+<div><label class="lbl">Description</label><textarea name="description" class="inp w-full" required></textarea></div>
+<div><label class="lbl">Priority</label><select name="priority" class="inp">
+<option value="low">Low</option><option value="normal" selected>Normal</option>
+<option value="high">High</option><option value="urgent">Urgent</option></select></div>
+<button class="btn-primary" type="submit">Create ticket</button></form>
+<div class="space-y-2 mt-3">
+{% for t in rows %}<div class="card"><strong>#{{ t.id }} {{ t.subject }}</strong>
+· {{ t.category }} · {{ t.priority }} · status <strong>{{ t.status }}</strong>
+{% if is_admin %}· from {{ t.user_name }}{% endif %}
+<p class="text-sm">{{ t.description }}</p>
+{% if t.admin_response %}<p class="text-sm mt-1"><strong>Support reply:</strong> {{ t.admin_response }}</p>{% endif %}
+{% if is_admin %}<form method="post" action="/v4/support/{{ t.id }}/respond" class="flex flex-wrap gap-2 items-end mt-2">
+<div><label class="lbl">Response</label><input name="admin_response" class="inp" required></div>
+<select name="status" class="inp"><option value="in_progress">In progress</option>
+<option value="resolved">Resolved</option><option value="closed">Closed</option></select>
+<button class="btn-secondary" type="submit">Respond</button></form>{% endif %}
+</div>{% else %}<p class="empty">No support tickets yet.</p>{% endfor %}
+</div>{% endblock %}

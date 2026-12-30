@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% block content %}
+<h1 class="text-xl font-bold text-[#14532D] dark:text-emerald-300">{{ title }}</h1>
+<p class="text-sm text-slate-500 mt-1">In-app notifications are always on. WhatsApp: {% if whatsapp_configured %}Twilio is configured{% else %}not configured — see WHATSAPP_SETUP.md; you will receive in-app notifications only{% endif %}. Push: {% if push_configured %}Firebase is configured{% else %}not configured{% endif %}. No message is sent without your opt-in.</p>
+<form method="post" class="card mt-2">
+<label class="text-sm block mb-2"><input type="checkbox" name="whatsapp" {% if pref and pref.whatsapp %}checked{% endif %}> WhatsApp notifications (opt-in)</label>
+<label class="text-sm block mb-2"><input type="checkbox" name="push" {% if pref and pref.push %}checked{% endif %}> Push notifications (opt-in)</label>
+<label class="lbl" for="whatsapp_number">WhatsApp number (optional)</label>
+<input id="whatsapp_number" name="whatsapp_number" class="inp" value="{{ pref.whatsapp_number if pref else '' }}">
+<button class="btn-primary mt-2" type="submit">Save preferences</button>
+</form>
+<h2 class="font-bold mt-3 mb-1">Recent notification log</h2>
+{% if log %}<div class="overflow-x-auto"><table class="tbl"><thead><tr><th>Event</th><th>Channel</th><th>Status</th><th>When</th></tr></thead><tbody>{% for r in log %}<tr><td>{{ r.event }}</td><td>{{ r.channel }}</td><td>{{ r.status }}</td><td>{{ r.created_at }}</td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="empty">No notification log entries yet.</p>{% endif %}
+{% endblock %}

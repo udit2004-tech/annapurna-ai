@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% block content %}
+<h1 class="text-xl font-bold text-[#14532D] dark:text-emerald-300">Orders</h1>
+<p class="mt-2"><a href="/restaurant/orders/new" class="btn-primary">New Order</a></p>
+{% if rows %}<table class="tbl mt-2"><thead><tr><th>ID</th><th>Customer</th><th>Source</th><th>Total (₹)</th><th>Status</th><th></th></tr></thead>
+<tbody>{% for o in rows %}<tr><td>{{ o.id }}</td><td>{{ o.customer_name }}</td><td>{{ o.source }}</td><td>{{ o.total }}</td><td>{{ o.status }}</td><td><a class="link" href="/restaurant/orders/{{ o.id }}">Open</a></td></tr>{% endfor %}</tbody></table>
+{% else %}<p class="empty">No orders yet.</p>{% endif %}
+{% endblock %}

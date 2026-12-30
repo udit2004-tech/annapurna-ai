@@ -1,0 +1,18 @@
+{
+  "name": "Annapurna AI Pro v4 \u2014 Smart Food Ecosystem",
+  "short_name": "Annapurna AI",
+  "description": "Save Food. Share Hope. Build a Hunger-Free Future.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#052e16",
+  "theme_color": "#14532D",
+  "icons": [
+    {
+      "src": "/static/img/hero-thali.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any"
+    }
+  ]
+}

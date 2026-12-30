@@ -1,0 +1,60 @@
+{% extends "base.html" %}{% block content %}
+{# Glass hero: photo + gradient overlay + frosted headline panel #}
+<section class="relative overflow-hidden rounded-2xl">
+<img src="{{ url_for('static', filename='img/hero-thali.jpg') }}" alt="Indian thali — a shared meal" class="hero-img absolute inset-0 w-full h-full object-cover">
+<div class="absolute inset-0" style="background:linear-gradient(100deg,rgba(5,46,22,.88) 0%,rgba(20,83,45,.62) 55%,rgba(249,115,22,.28) 100%)"></div>
+<div class="relative px-4 py-8 md:px-8 md:py-10 text-white max-w-2xl">
+<span class="chip">🍲 Annapurna AI &middot; Smart Food Management</span>
+<h1 class="text-4xl md:text-5xl font-extrabold mt-3 leading-tight">Surplus food, safely shared.</h1>
+<p class="mt-2 text-xl font-semibold text-emerald-100">{{ t.tagline if t is defined else 'Smart Food Management. Zero Waste. Food for Everyone.' }}</p>
+<p class="mt-2 text-sm text-white/90 max-w-xl">AI-powered food management, hospitality, donation and hunger relief. Forecast demand, run restaurants, messes and hotels, donate surplus food safely, and connect it with people who need it.</p>
+<div class="mt-4 flex flex-wrap gap-2">
+<a href="/organizations/new" class="btn-primary">Register Organization</a>
+<a href="/register?role=restaurant_manager" class="btn-secondary">Register Restaurant</a>
+<a href="/register?role=hotel_manager" class="btn-secondary">Register Hotel</a>
+<a href="/register?role=ngo" class="btn-secondary">Register NGO</a>
+<a href="/find-food" class="btn-accent">Find Free Food</a>
+<a href="/donations/new" class="btn-accent">Donate Surplus Food</a>
+</div>
+<p class="mt-3 text-xs text-white/80">Figures below are live counts from this installation's demo database — labelled demo data.</p>
+</div></section>
+{# Floating glass stat strip #}
+<section class="grid grid-cols-2 md:grid-cols-4 gap-2 my-3">
+<div class="kpi"><p class="text-2xl font-bold">{{ stats.delivered }}</p><p class="text-xs text-slate-500 dark:text-slate-400">Deliveries completed (demo data)</p></div>
+<div class="kpi"><p class="text-2xl font-bold">{{ "%.0f"|format(stats.kg or 0) }} kg</p><p class="text-xs text-slate-500 dark:text-slate-400">Food delivered (demo data)</p></div>
+<div class="kpi"><p class="text-2xl font-bold">{{ stats.institutions }}</p><p class="text-xs text-slate-500 dark:text-slate-400">Institutions on platform</p></div>
+<div class="kpi"><p class="text-2xl font-bold">{{ stats.users }}</p><p class="text-xs text-slate-500 dark:text-slate-400">Registered users</p></div></section>
+{# Solution image cards #}
+<section id="product" class="my-3">
+<h2 class="text-xl font-bold text-white drop-shadow">What Annapurna AI does</h2>
+<div class="grid md:grid-cols-3 gap-2 mt-2">
+<div class="glass overflow-hidden"><div class="img-card rounded-none"><img src="{{ url_for('static', filename='img/thali-2.jpg') }}" alt="Restaurant thali"></div><div class="p-3"><h3 class="font-bold">Restaurants &amp; Mess</h3><p class="text-sm mt-1">Menus, orders, tables, student meal bookings and QR meal passes.</p><a class="link text-sm" href="/restaurant">Restaurant dashboard →</a></div></div>
+<div class="glass overflow-hidden"><div class="img-card rounded-none"><img src="{{ url_for('static', filename='img/buffet.jpg') }}" alt="Hotel buffet"></div><div class="p-3"><h3 class="font-bold">Hotels &amp; Hospitality</h3><p class="text-sm mt-1">Rooms, guests, reservations, room service and occupancy-based meal planning.</p><a class="link text-sm" href="/hotel">Hotel dashboard →</a></div></div>
+<div class="glass overflow-hidden"><div class="img-card rounded-none"><img src="{{ url_for('static', filename='img/volunteers.jpg') }}" alt="Volunteers serving food"></div><div class="p-3"><h3 class="font-bold">NGOs &amp; Food Banks</h3><p class="text-sm mt-1">Campaigns, distributions, volunteers and donation collection.</p><a class="link text-sm" href="/ngo">NGO dashboard →</a></div></div>
+<div class="glass overflow-hidden"><div class="img-card rounded-none"><img src="{{ url_for('static', filename='img/chef.jpg') }}" alt="Chef at work in a kitchen"></div><div class="p-3"><h3 class="font-bold">AI Intelligence</h3><p class="text-sm mt-1">Demand forecasts with measured accuracy (MAPE) and recommendations from real stock, expiry and surplus data.</p><a class="link text-sm" href="/ai">AI dashboard →</a></div></div>
+<div class="glass overflow-hidden"><div class="img-card rounded-none"><img src="{{ url_for('static', filename='img/vegetables.jpg') }}" alt="Fresh vegetables"></div><div class="p-3"><h3 class="font-bold">Inventory &amp; Waste</h3><p class="text-sm mt-1">Batches, FEFO expiry alerts, low-stock warnings and waste analytics with a stated baseline.</p><a class="link text-sm" href="/inventory">Inventory →</a></div></div>
+<div class="glass overflow-hidden"><div class="img-card rounded-none"><img src="{{ url_for('static', filename='img/community.jpg') }}" alt="Community meal"></div><div class="p-3"><h3 class="font-bold">Beneficiary Portal</h3><p class="text-sm mt-1">Simple, mobile-first food assistance in English and Hindi. No sensitive identity document required.</p><a class="link text-sm" href="/find-food">Find free food →</a></div></div>
+<div class="glass overflow-hidden"><div class="img-card rounded-none"><img src="{{ url_for('static', filename='img/donation.jpg') }}" alt="Food donation"></div><div class="p-3"><h3 class="font-bold">Donate Surplus Food</h3><p class="text-sm mt-1">List surplus food, pass the safety checklist, and let a nearby NGO collect it — verified by QR at pickup and delivery.</p><a class="link text-sm" href="/donations/new">Donate surplus food →</a></div></div>
+</div></section>
+{# How it works — glass stepper #}
+<section id="how" class="glass my-3 p-3"><h2 class="text-xl font-bold">How It Works</h2>
+<div class="mt-2 space-y-2 text-sm">
+<div class="flex gap-2 items-start"><span class="step-circle">1</span><p><b>Register</b> your organization and complete KYC verification.</p></div>
+<div class="flex gap-2 items-start"><span class="step-circle">2</span><p><b>Forecast</b> demand — kitchen managers use a RandomForest model to predict how much to cook.</p></div>
+<div class="flex gap-2 items-start"><span class="step-circle">3</span><p><b>Donate</b> surplus food — Surplus food is listed, safety-screened and matched to nearby NGOs.</p></div>
+<div class="flex gap-2 items-start"><span class="step-circle">4</span><p><b>Deliver</b> — volunteers collect and deliver with one-time QR verification.</p></div>
+<div class="flex gap-2 items-start"><span class="step-circle">5</span><p><b>Feed people</b> — people in need find free food and request assistance; analytics counts only completed deliveries as food saved.</p></div>
+</div></section>
+{# Photo gallery strip #}
+<section class="my-3"><h2 class="text-xl font-bold text-white drop-shadow">From kitchens to communities</h2>
+<div class="grid grid-cols-2 md:grid-cols-4 gap-2 mt-2">
+<div class="img-card"><img src="{{ url_for('static', filename='img/thali-2.jpg') }}" alt="Thali"></div>
+<div class="img-card"><img src="{{ url_for('static', filename='img/chef.jpg') }}" alt="Chef cooking"></div>
+<div class="img-card"><img src="{{ url_for('static', filename='img/volunteers.jpg') }}" alt="Volunteers"></div>
+<div class="img-card"><img src="{{ url_for('static', filename='img/community.jpg') }}" alt="Community meal"></div>
+</div></section>
+<section id="safety" class="glass my-3 p-3"><h2 class="text-xl font-bold">Food Safety</h2>
+<p class="text-sm mt-1">Every donation needs a 10-point hygiene checklist, storage and temperature information, and allergen disclosure. Spoilage reports block redistribution. Hot food should be held at ≥ 60°C and cold food at ≤ 5°C (FSSAI guidance). A checklist never certifies food as safe, and AI never substitutes for food-safety inspection.</p></section>
+<section id="impact" class="glass my-3 p-3"><h2 class="text-xl font-bold">Impact</h2>
+<p class="text-sm mt-1">Impact is calculated only from completed deliveries in the database: delivered kilograms, and an estimated meal count using 1 meal ≈ 0.4 kg (labelled as an estimate). No real-world statistics are claimed on this page.</p></section>
+{% endblock %}

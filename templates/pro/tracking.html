@@ -1,0 +1,25 @@
+{% extends "base.html" %}{% block content %}
+<h1 class="text-xl font-bold text-[#14532D] dark:text-emerald-300">{{ title }}</h1>
+<p class="text-sm text-slate-500 mt-1">{{ note }}</p>
+<form method="post" class="card mt-2">
+<label class="text-sm"><input type="checkbox" name="consent" {% if user.tracking_consent %}checked{% endif %}> I consent to share my GPS location while I am on an assigned delivery.</label>
+<button class="btn-primary mt-2" type="submit">Save consent</button>
+</form>
+{% if user.tracking_consent %}
+<button id="shareBtn" class="btn-secondary mt-2" type="button">Share my current location now</button>
+<p id="shareMsg" class="text-sm mt-1"></p>
+{% endif %}
+<h2 class="font-bold mt-3 mb-1">My recent positions</h2>
+{% if rows %}<div class="overflow-x-auto"><table class="tbl"><thead><tr><th>Latitude</th><th>Longitude</th><th>Accuracy (m)</th><th>Assignment</th><th>Recorded</th></tr></thead><tbody>{% for r in rows %}<tr><td>{{ r.lat }}</td><td>{{ r.lng }}</td><td>{{ r.accuracy_m }}</td><td>{{ r.assignment_id }}</td><td>{{ r.created_at }}</td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="empty">No positions recorded yet.</p>{% endif %}
+{% endblock %}
+{% block scripts %}
+<script>
+document.getElementById('shareBtn')?.addEventListener('click',()=>{
+  if(!navigator.geolocation){document.getElementById('shareMsg').textContent='Geolocation is not supported by this browser.';return;}
+  navigator.geolocation.getCurrentPosition(pos=>{
+    const fd=new FormData();fd.append('lat',pos.coords.latitude);fd.append('lng',pos.coords.longitude);fd.append('accuracy_m',pos.coords.accuracy||0);
+    fetch('/pro/volunteer/location',{method:'POST',body:fd}).then(r=>r.json()).then(j=>{document.getElementById('shareMsg').textContent=j.message||j.error||'Saved.';if(j.ok)location.reload();});
+  },()=>{document.getElementById('shareMsg').textContent='GPS permission was not granted.';});
+});
+</script>
+{% endblock %}

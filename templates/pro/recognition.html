@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% block content %}
+<h1 class="text-xl font-bold text-[#14532D] dark:text-emerald-300">{{ title }}</h1>
+{% if model_exists %}
+<p class="text-sm text-slate-500 mt-1">A model file was found at {{ model_path }}. See AI_MODEL_SETUP.md for the validated classifier wiring.</p>
+{% else %}
+<p class="text-sm text-amber-700 mt-1"><strong>Model not configured.</strong> No food-recognition model weights are supplied, so this page does not invent a classification. Uploading saves the image for later processing; the setup procedure is in AI_MODEL_SETUP.md. Image recognition is never used to certify food safety, freshness or edibility.</p>
+{% endif %}
+<form method="post" enctype="multipart/form-data" class="card mt-2">
+<label class="lbl" for="image">Food image (PNG/JPG, max 5 MB)</label>
+<input id="image" name="image" type="file" accept=".png,.jpg,.jpeg" class="inp" required>
+<button class="btn-primary mt-2" type="submit">Upload image</button>
+</form>
+{% if filename %}<p class="text-sm mt-2">Saved as {{ filename }} — no prediction was made (model not configured).</p>{% endif %}
+<h2 class="font-bold mt-3 mb-1">My recognition records</h2>
+{% if rows %}<div class="overflow-x-auto"><table class="tbl"><thead><tr><th>File</th><th>Predicted</th><th>Status</th><th>Your correction</th><th>When</th></tr></thead><tbody>
+{% for r in rows %}<tr><td>{{ r.filename }}</td><td>{{ r.predicted_category or '—' }}</td><td>{{ r.model_status }}</td><td>{{ r.user_correction or '—' }}</td><td>{{ r.created_at }}</td></tr>{% endfor %}
+</tbody></table></div>{% else %}<p class="empty">No recognition records yet.</p>{% endif %}
+{% endblock %}

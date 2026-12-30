@@ -1,0 +1,27 @@
+{% extends "base.html" %}{% block content %}
+<h1 class="text-3xl font-bold mb-4">My profile</h1>
+<div class="grid md:grid-cols-2 gap-4">
+<form method="post" enctype="multipart/form-data" class="bg-white p-6 rounded shadow space-y-3">
+<h2 class="font-bold">Edit profile</h2>
+{% if user.profile_pic %}<img src="{{ user.profile_pic }}" alt="Profile picture" class="w-20 h-20 rounded-full object-cover">{% endif %}
+<label class="block">Profile picture (PNG/JPG)<input type="file" name="profile_pic" accept=".png,.jpg,.jpeg" class="w-full border rounded px-3 py-2"></label>
+<label class="block">Name<input name="name" required value="{{ user.name }}" class="w-full border rounded px-3 py-2"></label>
+<label class="block">Email<input name="email" type="email" required value="{{ user.email }}" class="w-full border rounded px-3 py-2"></label>
+<label class="block">Phone<input name="phone" value="{{ user.phone or '' }}" class="w-full border rounded px-3 py-2"></label>
+<label class="block">Address<input name="address" value="{{ user.address or '' }}" class="w-full border rounded px-3 py-2"></label>
+<label class="block">City<input name="city" value="{{ user.city or '' }}" class="w-full border rounded px-3 py-2"></label>
+<p class="text-xs text-stone-500">Role ({{ ROLE_LABELS[user.role] }}) and institution permissions cannot be changed here. Changing email triggers re-verification.</p>
+<button type="submit" class="bg-emerald-700 text-white px-4 py-2 rounded">Save profile</button></form>
+<div class="space-y-4">
+<form method="post" action="/profile/password" class="bg-white p-6 rounded shadow space-y-3">
+<h2 class="font-bold">Change password</h2>
+<label class="block">Current password<input name="current" type="password" required class="w-full border rounded px-3 py-2"></label>
+<label class="block">New password<input name="new" type="password" required class="w-full border rounded px-3 py-2"></label>
+<label class="block">Confirm new password<input name="confirm" type="password" required class="w-full border rounded px-3 py-2"></label>
+<button type="submit" class="bg-emerald-700 text-white px-4 py-2 rounded">Change password</button></form>
+<div class="bg-white p-6 rounded shadow"><h2 class="font-bold">Verification status</h2>
+<p>{% if kyc %}{{ kyc.status|replace('_',' ')|title }} — {{ kyc.org_name }}{% else %}No KYC application yet.{% endif %}</p>
+<a class="underline text-emerald-700" href="/kyc">Open KYC</a></div>
+<div class="bg-white p-6 rounded shadow"><h2 class="font-bold">Account activity</h2>
+{% for a in activity %}<p class="text-sm">{{ a.created_at }} — {{ a.action }} {{ a.details }}</p>{% else %}<p>No activity recorded.</p>{% endfor %}</div>
+</div></div>{% endblock %}

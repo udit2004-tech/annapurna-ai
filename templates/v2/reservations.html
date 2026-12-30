@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% block content %}
+<h1 class="text-xl font-bold text-[#14532D] dark:text-emerald-300">Reservations</h1>
+<p class="mt-2"><a href="/hotel/reservations/new" class="btn-primary">New Reservation</a></p>
+{% if rows %}<table class="tbl mt-2"><thead><tr><th>Guest</th><th>Room</th><th>Check-in</th><th>Check-out</th><th>Status</th><th>Action</th></tr></thead>
+<tbody>{% for r in rows %}<tr><td>{{ r.guest_name }}</td><td>{{ r.room_no }}</td><td>{{ r.check_in }}</td><td>{{ r.check_out }}</td><td>{{ r.status }}</td>
+<td><form method="post" action="/hotel/reservations/{{ r.id }}/status" class="flex gap-1">
+<select name="status" class="inp w-auto"><option value="checked_in">checked_in</option><option value="checked_out">checked_out</option><option value="cancelled">cancelled</option></select>
+<button class="btn-secondary">Update</button></form></td></tr>{% endfor %}</tbody></table>
+{% else %}<p class="empty">No reservations yet.</p>{% endif %}
+{% endblock %}

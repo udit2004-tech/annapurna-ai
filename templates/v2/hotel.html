@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% block content %}
+<h1 class="text-xl font-bold text-[#14532D] dark:text-emerald-300">Hotel Dashboard</h1>
+<div class="flex flex-wrap gap-2 mt-2">
+<a href="/hotel/rooms" class="btn-primary">Rooms</a>
+<a href="/hotel/guests" class="btn-secondary">Guests</a>
+<a href="/hotel/reservations/new" class="btn-primary">New Reservation</a>
+<a href="/restaurant/orders/new" class="btn-secondary">Room Service Order</a></div>
+<h2 class="font-bold mt-3 mb-1">Rooms</h2>
+{% if rooms %}<table class="tbl"><thead><tr><th>Room</th><th>Category</th><th>Price (₹)</th><th>Status</th></tr></thead>
+<tbody>{% for r in rooms %}<tr><td>{{ r.room_no }}</td><td>{{ r.category }}</td><td>{{ r.price }}</td><td>{{ r.status }}</td></tr>{% endfor %}</tbody></table>
+{% else %}<p class="empty">No rooms yet.</p>{% endif %}
+<h2 class="font-bold mt-3 mb-1">Recent Reservations</h2>
+{% if reservations %}<table class="tbl"><thead><tr><th>Guest</th><th>Room</th><th>Check-in</th><th>Check-out</th><th>Status</th></tr></thead>
+<tbody>{% for r in reservations %}<tr><td>{{ r.guest_name }}</td><td>{{ r.room_no }}</td><td>{{ r.check_in }}</td><td>{{ r.check_out }}</td><td>{{ r.status }}</td></tr>{% endfor %}</tbody></table>
+{% else %}<p class="empty">No reservations yet.</p>{% endif %}
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% block content %}
+<h1 class="text-3xl font-bold mb-4">Emergency banquet mode</h1>
+<p class="text-sm mb-4">For large events with short notice. Safety screening is <strong>not</strong> bypassed — every item still needs its checklist.</p>
+<form method="post" class="bg-white p-6 rounded shadow max-w-lg space-y-3">
+<label class="block">Event name *<input name="name" required class="w-full border rounded px-3 py-2"></label>
+<label class="block">Date and time *<input name="event_date" type="datetime-local" required class="w-full border rounded px-3 py-2"></label>
+<label class="block">Food items (comma separated) *<input name="food_items" required placeholder="Rice, Dal, Vegetables" class="w-full border rounded px-3 py-2"></label>
+<label class="block">Total quantity (kg) *<input name="quantity" type="number" step="0.1" min="0.1" required class="w-full border rounded px-3 py-2"></label>
+<label class="block">Pickup location<input name="pickup_location" class="w-full border rounded px-3 py-2"></label>
+<label class="block">Contact<input name="contact" class="w-full border rounded px-3 py-2"></label>
+<label class="block">Urgency<select name="urgency" class="w-full border rounded px-3 py-2"><option>high</option><option>critical</option><option>medium</option></select></label>
+<button type="submit" class="bg-red-700 text-white px-5 py-2 rounded font-bold">Create emergency event</button></form>
+<h2 class="font-bold mt-6 mb-2">Events</h2>
+{% for e in events %}<div class="bg-white p-4 rounded shadow mb-2"><a class="font-bold underline" href="/emergency/{{ e.id }}">{{ e.name }}</a><p class="text-sm">{{ e.event_date }} · {{ e.urgency }} · {{ e.food_items }}</p></div>{% else %}<p>No emergency events yet.</p>{% endfor %}
+{% endblock %}

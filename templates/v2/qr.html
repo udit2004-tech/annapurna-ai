@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% block content %}
+<h1 class="text-xl font-bold text-[#14532D] dark:text-emerald-300">QR Token</h1>
+<div class="card mt-2 max-w-md">
+<p class="text-sm"><b>Kind:</b> {{ row.kind }} · <b>Reference:</b> {{ row.ref_id or '—' }}</p>
+<p class="text-sm"><b>Expires:</b> {{ row.expires_at }} · <b>Used:</b> {{ row.used_at or 'not yet' }} · <b>Revoked:</b> {{ 'yes' if row.revoked else 'no' }}</p>
+<img src="/static/qr/{{ row.token }}.png" alt="QR code" class="w-48 h-48 mt-2 border rounded">
+<p class="text-sm mt-2">Verify at: <a class="link" href="/verify2/{{ row.token }}">/verify2/{{ row.token }}</a></p>
+{% if not row.used_at and not row.revoked %}
+<form method="post" action="/qr/{{ row.id }}/revoke" class="mt-2"><button class="btn-danger">Revoke Token</button></form>{% endif %}
+</div>
+{% endblock %}

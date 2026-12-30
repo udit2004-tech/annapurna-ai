@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="{{ lang or 'en' }}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Annapurna AI{% endblock %}</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>tailwind.config={darkMode:'class',theme:{extend:{colors:{forest:'#14532D',emerald2:'#10B981',accent:'#F97316'}}}}</script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/glass.css') }}"><link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}"><meta name="theme-color" content="#14532D"></head>
+<body class="glass-bg text-[#1E293B] dark:text-slate-100 min-h-screen flex flex-col"><a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:bg-white focus:text-black focus:p-2 focus:z-50">Skip to content</a>
+<header class="glass-header text-white sticky top-0 z-40">
+<div class="max-w-6xl mx-auto px-3 py-2 flex items-center justify-between gap-2">
+<a href="/" class="text-lg font-bold">🍲 Annapurna <span class="text-orange-400">AI</span></a>
+<button id="menuBtn" class="md:hidden px-2 py-1 border rounded" aria-label="Toggle navigation">☰</button>
+<nav id="mainNav" class="hidden md:flex gap-3 text-sm items-center">
+<a href="/#how" class="hover:text-orange-300">How It Works</a>
+<a href="/#safety" class="hover:text-orange-300">Food Safety</a>
+<a href="/find-food">{{ t.find_food if t is defined else 'Find Free Food' }}</a>
+{% if user %}
+<a href="/dashboard">{{ t.dashboard if t is defined else 'Dashboard' }}</a>
+<a href="/hub">{{ t.hub if t is defined else 'Hub' }}</a>
+<a href="/marketplace">{{ t.marketplace if t is defined else 'Marketplace' }}</a>
+<a href="/notifications">Notifications{% if unread %} ({{ unread }}){% endif %}</a>
+<a href="/profile">{{ user.name }}</a>
+<form method="post" action="/logout" class="inline"><button class="bg-[#F97316] text-white px-2 py-1 rounded font-semibold text-sm">{{ t.logout if t is defined else 'Logout' }}</button></form>
+{% else %}
+<a href="/login">{{ t.login if t is defined else 'Login' }}</a>
+<a href="/register" class="bg-[#F97316] text-white px-2 py-1 rounded font-semibold">{{ t.register if t is defined else 'Register' }}</a>
+{% endif %}
+<a href="/lang/en" class="border rounded px-1 text-xs">EN</a><a href="/lang/hi" class="border rounded px-1 text-xs">हिंदी</a>
+<button id="darkBtn" type="button" class="border rounded px-2 py-1 text-xs" aria-label="Toggle dark mode">🌙 Dark</button><button id="textBtn" type="button" class="border rounded px-2 py-1 text-xs" aria-label="Toggle large text">A+ Text</button><button id="contrastBtn" type="button" class="border rounded px-2 py-1 text-xs" aria-label="Toggle high contrast">Contrast</button><span id="netStatus" class="text-xs" role="status"></span>
+</nav></div>
+{% if user %}
+<nav class="modnav">
+<div class="max-w-6xl mx-auto px-3 py-1 flex flex-wrap gap-1">
+<a href="/organizations">Organizations</a><a href="/restaurant">Restaurant</a><a href="/mess">Mess</a>
+<a href="/hotel">Hotel</a><a href="/ngo">NGO</a><a href="/beneficiary/dashboard">Beneficiary</a>
+<a href="/inventory">Inventory</a><a href="/waste">Waste</a><a href="/finance">Finance</a>
+<a href="/reports">Reports</a><a href="/ai">AI</a><a href="/qr/new">QR</a>
+<a href="/logistics">Logistics</a><a href="/feedback">Feedback</a><a href="/complaints">Complaints</a>
+<a href="/pro/admin-dashboard">Admin Dashboard</a><a href="/pro/maps">Maps</a><a href="/pro/chatbot">Chatbot</a>
+<a href="/pro/recognition">Food Recognition</a><a href="/pro/volunteer/tracking">Volunteer Tracking</a>
+<a href="/pro/notifications/preferences">Notifications</a><a href="/pro/ngos">NGOs</a><a href="/pro/rescue">Rescue Before Expiry</a><a href="/v4">V4 Hub</a><a href="/v4/fridges">Fridges</a><a href="/v4/events">Rescue Events</a><a href="/v4/emergency-help">Emergency Help</a><a href="/v4/voice">Voice</a><a href="/v4/rewards">Rewards</a><a href="/v4/impact">Impact</a><a href="/v4/support">Support</a>
+</div></nav>{% endif %}
+<nav id="mobileNav" class="hidden md:hidden px-3 pb-2 flex flex-col gap-1 text-sm bg-[#14532D]">
+<a href="/find-food">Find Free Food</a>
+{% if user %}<a href="/dashboard">Dashboard</a><a href="/hub">Hub</a><a href="/marketplace">Marketplace</a><a href="/notifications">Notifications</a><a href="/profile">Profile</a>
+{% else %}<a href="/login">Login</a><a href="/register">Register</a>{% endif %}</nav></header>
+<main id="main" class="fade-in flex-1 max-w-6xl w-full mx-auto px-3 py-4">
+{% with msgs=get_flashed_messages(with_categories=true) %}{% for cat,msg in msgs %}
+<div class="mb-2 px-3 py-2 rounded text-sm glass-flash {% if cat=='error' %}err text-red-800 dark:text-red-100{% else %}text-emerald-900 dark:text-emerald-100{% endif %}" role="alert">{{ msg }}</div>
+{% endfor %}{% endwith %}
+{% block content %}{% endblock %}</main>
+<footer class="glass-footer text-slate-300 text-sm py-4"><div class="max-w-6xl mx-auto px-3">
+<p>Annapurna AI Pro v4 — Save Food. Share Hope. Build a Hunger-Free Future.</p>
+<p class="mt-1 text-xs">Demo data is labelled as such; no partnerships, real-world statistics or testimonials are claimed. Food safety guidance follows FSSAI hot/cold holding guidance (hot ≥ 60°C, cold ≤ 5°C). A checklist is a screening step, not a safety certification.</p><p class="mt-1 text-xs">Photos: Pexels and various public web sources, used as illustrative photos.</p></div></footer>
+<script>
+if(localStorage.getItem('annapurna-dark')==='1'){document.documentElement.classList.add('dark');}
+document.getElementById('darkBtn')?.addEventListener('click',()=>{const d=document.documentElement.classList.toggle('dark');localStorage.setItem('annapurna-dark',d?'1':'0');});
+document.getElementById('menuBtn')?.addEventListener('click',()=>{document.getElementById('mobileNav').classList.toggle('hidden');});
+document.querySelectorAll('form').forEach(f=>{f.addEventListener('submit',e=>{const b=f.querySelector('button[type=submit]');if(b&&!b.dataset.done){b.dataset.done='1';b.disabled=true;b.textContent='Working…';}});});
+document.querySelectorAll('[data-toggle-pw]').forEach(btn=>{btn.addEventListener('click',()=>{const i=document.getElementById(btn.dataset.togglePw);if(!i)return;i.type=i.type==='password'?'text':'password';btn.textContent=i.type==='password'?'👁 Show':'🙈 Hide';btn.setAttribute('aria-label',i.type==='password'?'Show password':'Hide password');});});
+</script>
+{% block scripts %}{% endblock %}<script>
+if(localStorage.getItem('annapurna-large-text')==='1'){document.documentElement.classList.add('large-text');}
+if(localStorage.getItem('annapurna-contrast')==='1'){document.documentElement.classList.add('high-contrast');}
+document.getElementById('textBtn')?.addEventListener('click',()=>{const d=document.documentElement.classList.toggle('large-text');localStorage.setItem('annapurna-large-text',d?'1':'0');});
+document.getElementById('contrastBtn')?.addEventListener('click',()=>{const d=document.documentElement.classList.toggle('high-contrast');localStorage.setItem('annapurna-contrast',d?'1':'0');});
+function net(){const el=document.getElementById('netStatus');if(el){el.textContent=navigator.onLine?'':'Offline';}}
+addEventListener('online',net);addEventListener('offline',net);net();
+if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catch(()=>{});}
+let deferredInstall=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;
+  const b=document.createElement('button');b.textContent='Install App';b.className='border rounded px-2 py-1 text-xs';
+  b.addEventListener('click',async()=>{b.remove();deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;});
+  document.getElementById('mainNav')?.appendChild(b);});
+</script></body></html>

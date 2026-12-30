@@ -1,0 +1,19 @@
+{% extends "base.html" %}{% block content %}
+<h1 class="text-xl font-bold text-[#14532D] dark:text-emerald-300">{{ title }}</h1>
+<p class="text-sm text-slate-500 mt-1">Matching weights must add up to 100. External-service status is read from the environment — secrets are never shown here.</p>
+<form method="post" class="card mt-2 max-w-xl">
+{% for k in ["distance","food","capacity","pickup","storage"] %}
+<div class="mb-2"><label class="lbl" for="{{ k }}">{{ k|capitalize }} weight (%)</label><input id="{{ k }}" name="{{ k }}" type="number" step="0.1" min="0" max="100" value="{{ weights[k] }}" class="inp" required></div>
+{% endfor %}
+<div class="mb-2"><label class="lbl" for="location_retention_hours">Volunteer location retention (hours)</label><input id="location_retention_hours" name="location_retention_hours" type="number" min="1" max="720" value="{{ retention }}" class="inp" required></div>
+<button class="btn-primary" type="submit">Save settings</button>
+</form>
+<h2 class="font-bold mt-3 mb-1">External services</h2>
+<ul class="text-sm list-disc pl-5">
+<li>Google Maps: {% if configured.google_maps %}configured{% else %}not configured{% endif %}</li>
+<li>Twilio WhatsApp: {% if configured.twilio_whatsapp %}configured{% else %}not configured{% endif %}</li>
+<li>Firebase push: {% if configured.firebase_push %}configured{% else %}not configured{% endif %}</li>
+<li>Generative-AI provider: {% if configured.ai_provider %}configured{% else %}not configured — chatbot uses the rule-based fallback{% endif %}</li>
+<li>Food-recognition model: {% if configured.food_model %}file present{% else %}not present — recognition reports unavailable{% endif %}</li>
+</ul>
+{% endblock %}

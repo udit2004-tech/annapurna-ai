@@ -1,0 +1,30 @@
+{% extends "base.html" %}{% block content %}
+<h1 class="text-xl font-bold text-[#14532D] dark:text-emerald-300">Finance</h1>
+<p class="text-sm text-slate-500 mt-1">Commercial sales total: ₹{{ sales_total }}. Donations are listed separately below and are never mixed into sales totals.</p>
+<h2 class="font-bold mt-3 mb-1">Invoices</h2>
+<form method="post" action="/finance/invoices" class="card flex flex-wrap gap-2 items-end">
+<div><label class="lbl">Customer</label><input name="customer" class="inp" required></div>
+<div><label class="lbl">Amount (₹)</label><input name="amount" type="number" step="0.01" class="inp" required></div>
+<button class="btn-primary">Create Invoice</button></form>
+{% if invoices %}<table class="tbl mt-2"><thead><tr><th>ID</th><th>Customer</th><th>Amount (₹)</th><th>Status</th></tr></thead>
+<tbody>{% for i in invoices %}<tr><td>{{ i.id }}</td><td>{{ i.customer }}</td><td>{{ i.amount }}</td><td>{{ i.status }}</td></tr>{% endfor %}</tbody></table>
+{% else %}<p class="empty">No invoices yet.</p>{% endif %}
+<h2 class="font-bold mt-3 mb-1">Record Payment (manual verification)</h2>
+<form method="post" action="/finance/payments" class="card flex flex-wrap gap-2 items-end">
+<div><label class="lbl">Invoice</label><select name="invoice_id" class="inp">{% for i in invoices %}<option value="{{ i.id }}">#{{ i.id }} — {{ i.customer }} (₹{{ i.amount }})</option>{% endfor %}</select></div>
+<div><label class="lbl">Amount (₹)</label><input name="amount" type="number" step="0.01" class="inp" required></div>
+<div><label class="lbl">Method</label><select name="method" class="inp"><option value="manual">manual</option><option value="cash">cash</option><option value="upi">upi</option><option value="bank">bank</option></select></div>
+<button class="btn-primary">Record Payment</button></form>
+<h2 class="font-bold mt-3 mb-1">Expenses</h2>
+<form method="post" action="/finance/expenses" class="card flex flex-wrap gap-2 items-end">
+<div><label class="lbl">Description</label><input name="description" class="inp" required></div>
+<div><label class="lbl">Amount (₹)</label><input name="amount" type="number" step="0.01" class="inp" required></div>
+<div><label class="lbl">Category</label><input name="category" class="inp"></div>
+<button class="btn-primary">Record Expense</button></form>
+{% if expenses %}<table class="tbl mt-2"><thead><tr><th>Description</th><th>Amount (₹)</th><th>Category</th></tr></thead>
+<tbody>{% for e in expenses %}<tr><td>{{ e.description }}</td><td>{{ e.amount }}</td><td>{{ e.category }}</td></tr>{% endfor %}</tbody></table>{% endif %}
+<h2 class="font-bold mt-3 mb-1">Donations (separate from sales)</h2>
+{% if donations %}<table class="tbl"><thead><tr><th>Sponsor</th><th>Amount (₹)</th><th>Note</th><th>Date</th></tr></thead>
+<tbody>{% for d in donations %}<tr><td>{{ d.org_name }}</td><td>{{ d.amount }}</td><td>{{ d.note or '' }}</td><td>{{ d.created_at }}</td></tr>{% endfor %}</tbody></table>
+{% else %}<p class="empty">No donation transactions recorded.</p>{% endif %}
+{% endblock %}

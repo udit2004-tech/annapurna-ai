@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% block content %}
+<h1 class="text-3xl font-bold mb-4">Donation requests</h1>
+{% if rows %}<div class="space-y-2">{% for r in rows %}
+<div class="bg-white p-4 rounded shadow"><p><strong>{{ r.food_name }}</strong> — {{ r.quantity }} · {{ r.status }}</p>
+<p class="text-sm">{% if r.ngo_name %}{{ r.ngo_name }} · {% endif %}{{ r.pickup_location or '' }} · {{ r.created_at }}</p>
+{% if r.reason %}<p class="text-sm">Reason: {{ r.reason }}</p>{% endif %}
+<div class="flex gap-2 mt-2">
+{% if user.role in ['institution_admin','kitchen_manager'] and r.status=='pending' %}
+<form method="post" action="/requests/{{ r.id }}/accept"><button class="bg-emerald-700 text-white px-3 py-1 rounded">Accept</button></form>
+<form method="post" action="/requests/{{ r.id }}/reject" class="flex gap-1"><input name="reason" placeholder="Reason (optional)" class="border rounded px-2 py-1"><button class="border px-3 py-1 rounded">Reject</button></form>{% endif %}
+{% if user.role=='ngo' and r.status=='pending' %}<form method="post" action="/requests/{{ r.id }}/cancel" onsubmit="return confirm('Cancel this request?')"><button class="border px-3 py-1 rounded">Cancel</button></form>{% endif %}
+{% if user.role=='ngo' and r.status=='accepted' %}<form method="post" action="/requests/{{ r.id }}/confirm-receipt"><button class="bg-emerald-700 text-white px-3 py-1 rounded">Confirm receipt</button></form>{% endif %}
+</div></div>{% endfor %}</div>
+{% else %}<div class="bg-white p-6 rounded shadow">No requests yet.</div>{% endif %}
+{% endblock %}

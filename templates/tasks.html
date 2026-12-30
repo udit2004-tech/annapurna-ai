@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% block content %}
+<h1 class="text-3xl font-bold mb-4">Pickup &amp; delivery tasks</h1>
+{% if rows %}<div class="space-y-3">{% for a in rows %}
+<div class="bg-white p-4 rounded shadow"><p class="font-bold">{{ a.food_name }} — {{ a.quantity }} {{ a.unit }}</p>
+<p class="text-sm">Pickup: {{ a.pickup_location }} · by {{ a.pickup_end }} · Contact: {{ a.contact_person or '' }} {{ a.contact_phone or '' }}</p>
+<p class="text-sm">Instructions: {{ a.instructions or '—' }} · Status: <strong>{{ a.status }}</strong></p>
+<div class="flex gap-2 flex-wrap mt-2">
+{% if a.status=='assigned' %}<form method="post" action="/tasks/{{ a.id }}/accept"><button class="bg-emerald-700 text-white px-3 py-1 rounded">Accept assignment</button></form>{% endif %}
+{% if a.status=='accepted' %}<form method="post" action="/tasks/{{ a.id }}/pickup"><button class="bg-emerald-700 text-white px-3 py-1 rounded">Confirm Pickup</button></form>{% endif %}
+{% if a.status=='picked_up' %}<form method="post" action="/tasks/{{ a.id }}/deliver" class="flex gap-1 items-center"><input name="received_qty" type="number" step="0.1" min="0.1" required placeholder="Received kg" class="border rounded px-2 py-1 w-32"><label class="text-sm flex gap-1"><input type="checkbox" name="recipient_confirm" required> Recipient confirmed</label><button class="bg-emerald-700 text-white px-3 py-1 rounded">Confirm Delivery</button></form>{% endif %}
+{% if a.status in ['accepted','picked_up'] %}<form method="post" action="/tasks/{{ a.id }}/fail" class="flex gap-1"><input name="notes" placeholder="What went wrong?" class="border rounded px-2 py-1"><button class="border px-3 py-1 rounded">Report failed pickup</button></form>{% endif %}
+<a href="/tasks/{{ a.id }}/qr" class="border px-3 py-1 rounded">QR verification</a></div></div>{% endfor %}</div>
+{% else %}<div class="bg-white p-6 rounded shadow">No assigned tasks.</div>{% endif %}
+{% endblock %}

@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% block content %}
+<h1 class="text-3xl font-bold mb-4">My donations ({{ total }})</h1>
+<form method="get" class="flex gap-2 flex-wrap mb-4 bg-white p-3 rounded shadow">
+<input name="q" value="{{ q }}" placeholder="Search by food name" class="border rounded px-3 py-2">
+<select name="status" class="border rounded px-3 py-2"><option value="">All statuses</option>{% for s in ['pending_safety','eligible','requested','accepted','picked_up','delivered','rejected_unsafe','info_needed'] %}<option {% if status==s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select>
+<select name="sort" class="border rounded px-3 py-2"><option value="newest" {% if sort=='newest' %}selected{% endif %}>Newest</option><option value="quantity" {% if sort=='quantity' %}selected{% endif %}>Quantity</option><option value="deadline" {% if sort=='deadline' %}selected{% endif %}>Pickup deadline</option></select>
+<button class="bg-emerald-700 text-white px-4 py-2 rounded">Apply</button></form>
+{% if rows %}<div class="space-y-2">{% for d in rows %}<div class="bg-white p-4 rounded shadow flex justify-between"><div><a class="font-bold underline" href="/donations/{{ d.id }}">{{ d.food_name }}</a><p class="text-sm">{{ d.quantity }} {{ d.unit }} · {{ d.status }} · {{ d.safety_status }} · by {{ d.pickup_end }}</p></div><a href="/donations/{{ d.id }}" class="underline text-sm">Details</a></div>{% endfor %}</div>
+{% if pages>1 %}<div class="mt-4 flex gap-2">{% for p in range(1,pages+1) %}<a href="?page={{ p }}&q={{ q }}&status={{ status }}&sort={{ sort }}" class="border px-3 py-1 rounded bg-white {% if p==page %}font-bold{% endif %}">{{ p }}</a>{% endfor %}</div>{% endif %}
+{% else %}<div class="bg-white p-6 rounded shadow">No donations match. <a class="underline" href="/donations/new">Create your first donation</a>.</div>{% endif %}
+{% endblock %}

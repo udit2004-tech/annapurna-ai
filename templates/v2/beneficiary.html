@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% block content %}
+<h1 class="text-xl font-bold text-[#14532D] dark:text-emerald-300">Beneficiary Dashboard</h1>
+<p class="text-sm text-slate-500 mt-1">Your requests and free food available nearby.</p>
+<h2 class="font-bold mt-3 mb-1">My Assistance Requests</h2>
+{% if mine %}<table class="tbl"><thead><tr><th>ID</th><th>Location</th><th>People</th><th>Status</th></tr></thead>
+<tbody>{% for r in mine %}<tr><td>{{ r.id }}</td><td>{{ r.location }}</td><td>{{ r.people_count }}</td><td><b>{{ r.status }}</b></td></tr>{% endfor %}</tbody></table>
+{% else %}<p class="empty">No requests yet.</p>{% endif %}
+<p class="mt-2"><a href="/assistance/new" class="btn-primary">New Assistance Request</a> <a href="/find-food" class="btn-secondary">Find Free Food</a></p>
+<h2 class="font-bold mt-3 mb-1">Available Free Food</h2>
+{% if donations %}<table class="tbl"><thead><tr><th>Food</th><th>Qty</th><th>Pickup location</th><th>Pickup by</th></tr></thead>
+<tbody>{% for d in donations %}<tr><td>{{ d.food_name }}</td><td>{{ d.quantity }} {{ d.unit }}</td><td>{{ d.pickup_location }}</td><td>{{ d.pickup_end }}</td></tr>{% endfor %}</tbody></table>
+{% else %}<p class="empty">No eligible donations right now.</p>{% endif %}
+{% endblock %}

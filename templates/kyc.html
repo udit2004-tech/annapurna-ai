@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% block content %}
+<h1 class="text-3xl font-bold mb-2">KYC &amp; account verification</h1>
+<p class="mb-4 text-sm">Status: <strong>{% if kyc %}{{ kyc.status|replace('_',' ')|title }}{% else %}Not started{% endif %}</strong>
+{% if kyc and kyc.review_notes %} — Reviewer note: {{ kyc.review_notes }}{% endif %}</p>
+<p class="mb-4 text-sm text-stone-600">Only an authorised reviewer (Super Admin) can approve. You can never approve your own application. Documents are stored privately and are not publicly accessible.</p>
+<form method="post" enctype="multipart/form-data" class="bg-white p-6 rounded shadow max-w-lg space-y-3">
+<label class="block">Organisation / institution name *<input name="org_name" required value="{{ kyc.org_name if kyc else user.name }}" class="w-full border rounded px-3 py-2"></label>
+<label class="block">Organisation type<input name="org_type" value="{{ kyc.org_type if kyc else '' }}" class="w-full border rounded px-3 py-2"></label>
+<label class="block">Address *<input name="address" required value="{{ kyc.address if kyc else (user.address or '') }}" class="w-full border rounded px-3 py-2"></label>
+<label class="block">Operating area<input name="operating_area" value="{{ kyc.operating_area if kyc else '' }}" class="w-full border rounded px-3 py-2"></label>
+<label class="block">Representative<input name="representative" value="{{ kyc.representative if kyc else user.name }}" class="w-full border rounded px-3 py-2"></label>
+<label class="block">Registration number (where applicable)<input name="registration_no" value="{{ kyc.registration_no if kyc else '' }}" class="w-full border rounded px-3 py-2"></label>
+<label class="block">Supporting documents (PDF / PNG / JPG, max 5 MB each)<input type="file" name="documents" multiple accept=".pdf,.png,.jpg,.jpeg" class="w-full border rounded px-3 py-2"></label>
+<div class="flex gap-3"><button type="submit" name="action" value="submit" class="bg-emerald-700 text-white px-4 py-2 rounded">Submit for review</button>
+<button type="submit" name="action" value="draft" class="border px-4 py-2 rounded">Save as draft</button></div></form>
+{% endblock %}

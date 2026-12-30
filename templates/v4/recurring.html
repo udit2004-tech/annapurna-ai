@@ -1,0 +1,19 @@
+{% extends "base.html" %}{% block content %}
+<h1 class="text-xl font-bold text-white drop-shadow">Recurring Donations</h1>
+<p class="text-sm text-slate-500 mt-1">For regular surplus. Every generated donation still passes the full safety checklist before NGOs can request it.</p>
+<form method="post" class="flex flex-wrap gap-2 items-end mt-2">
+<div><label class="lbl">Food name</label><input name="food_name" class="inp" required></div>
+<div><label class="lbl">Quantity</label><input name="quantity" type="number" step="0.1" min="0.1" class="inp" required></div>
+<div><label class="lbl">Frequency</label><select name="frequency" class="inp">
+<option value="daily">Daily</option><option value="weekly" selected>Weekly</option><option value="monthly">Monthly</option></select></div>
+<div><label class="lbl">Pickup location</label><input name="pickup_location" class="inp" required></div>
+<div><label class="lbl">Packaging</label><input name="packaging" class="inp"></div>
+<div><label class="lbl">Storage</label><input name="storage_method" class="inp"></div>
+<button class="btn-primary" type="submit">Save recurring donation</button></form>
+<div class="space-y-2 mt-3">
+{% for r in rows %}<div class="card"><strong>{{ r.food_name }}</strong> — {{ r.quantity }} {{ r.unit }} · {{ r.frequency }}
+· {{ r.pickup_location }}{% if r.last_generated %} · last generated {{ r.last_generated }}{% endif %}
+<form method="post" action="/v4/recurring/{{ r.id }}/generate" class="inline">
+<button class="btn-primary" type="submit">Generate today's donation</button></form></div>
+{% else %}<p class="empty">No recurring donations yet.</p>{% endfor %}</div>
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% block content %}
+<h1 class="text-xl font-bold text-[#14532D] dark:text-emerald-300">{{ title }}</h1>
+<p class="text-sm text-slate-500 mt-1">{{ fallback_note }}</p>
+<div class="card mt-2 space-y-2" aria-live="polite">
+{% for m in history %}
+<div class="text-sm"><strong>{% if m.role=='user' %}You{% else %}Annapurna AI{% endif %}:</strong> {{ m.message }}</div>
+{% else %}<p class="empty">No messages yet. Ask about donations, NGOs, volunteers, food safety, forecasts, waste or reports — in English or Hindi.</p>{% endfor %}
+</div>
+<form method="post" class="card mt-2 flex gap-2">
+<label class="sr-only" for="message">Your question</label>
+<input id="message" name="message" class="inp flex-1" placeholder="Ask, e.g. how do I donate food? / खाना कैसे दान करूँ?" required>
+<button class="btn-primary" type="submit">Ask</button>
+</form>
+{% endblock %}

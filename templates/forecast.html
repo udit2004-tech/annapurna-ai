@@ -1,0 +1,24 @@
+{% extends "base.html" %}{% block content %}
+<h1 class="text-3xl font-bold mb-4">AI demand forecasting</h1>
+<p class="text-sm mb-4">Model: RandomForestRegressor trained on synthetic demonstration history (1,200 rows, seed 42). No confidence percentage is shown — none is computed.</p>
+<form method="post" class="bg-white p-6 rounded shadow max-w-lg space-y-3">
+<label class="block">Food item *<input name="food_item" required value="Rice" class="w-full border rounded px-3 py-2"></label>
+<label class="block">Food category *<select name="category" class="w-full border rounded px-3 py-2">{% for c in ['rice','dal','vegetables','bread','dairy','mixed'] %}<option>{{ c }}</option>{% endfor %}</select></label>
+<label class="block">Meal type *<select name="meal_type" class="w-full border rounded px-3 py-2">{% for m in ['breakfast','lunch','dinner','snacks'] %}<option>{{ m }}</option>{% endfor %}</select></label>
+<label class="block">Forecast date *<input name="forecast_date" type="date" required class="w-full border rounded px-3 py-2"></label>
+<label class="block">Expected consumers *<input name="expected_consumers" type="number" min="1" required value="200" class="w-full border rounded px-3 py-2"></label>
+<label class="block">Day of week (0=Mon)<input name="day_of_week" type="number" min="0" max="6" value="4" class="w-full border rounded px-3 py-2"></label>
+<label class="block">Historical consumption (kg, optional)<input name="historical_consumption" type="number" step="0.1" class="w-full border rounded px-3 py-2"></label>
+<label class="block">Weather temperature (°C, optional)<input name="weather_temp" type="number" step="0.1" value="28" class="w-full border rounded px-3 py-2"></label>
+<button type="submit" class="bg-emerald-700 text-white px-5 py-2 rounded font-bold">Generate Forecast</button>
+<a href="/forecast/history" class="underline">View forecast history</a></form>
+{% if result %}<div class="bg-white p-6 rounded shadow mt-6">
+<h2 class="text-xl font-bold">Prediction — {{ result.food }} ({{ result.meal }}, {{ result.date }})</h2>
+<p class="mt-2">Predicted demand: <strong>{{ result.predicted }} kg</strong></p>
+<p>Recommended preparation: <strong>{{ result.recommended }} kg</strong></p>
+<p>Estimated potential surplus: {{ result.surplus }} kg · Estimated shortage: {{ result.shortage }} kg</p>
+<p class="text-sm mt-2">Model/data status: {{ result.status }}</p>
+<p class="text-sm mt-2">Model: {{ result.meta.model_type }} · Training data: {{ result.meta.training_dataset }}</p>
+<p class="text-sm mt-2">{{ result.reason }}</p>
+<p class="text-sm mt-2 text-stone-600">Limitations: predictions use demonstration training data, not your real history. If no historical consumption is supplied, the result is labelled a demonstration prediction. Weather is a single temperature input, not a live feed.</p></div>{% endif %}
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% block content %}
+<h1 class="text-xl font-bold text-white drop-shadow">Route Optimization</h1>
+<p class="text-sm text-slate-500 mt-1">Pickup stops ordered nearest-first from your start point. Distances are straight-line estimates; open directions for road routing and live traffic.</p>
+<form method="get" class="flex flex-wrap gap-2 items-end mt-2">
+<div><label class="lbl" for="lat">Start latitude</label><input id="lat" name="lat" class="inp" value="{{ start_lat }}"></div>
+<div><label class="lbl" for="lng">Start longitude</label><input id="lng" name="lng" class="inp" value="{{ start_lng }}"></div>
+<button class="btn-primary" type="submit">Optimize route</button>
+{% if directions %}<a class="btn-secondary" href="{{ directions }}" target="_blank" rel="noopener">Open directions in Google Maps</a>{% endif %}
+</form>
+<p class="text-sm mt-2">Total straight-line distance: <strong>{{ total_km }} km</strong> across {{ stops|length }} stop(s).</p>
+<div class="overflow-x-auto mt-2"><table class="tbl"><thead><tr><th>#</th><th>Food</th><th>Pickup</th><th>Deadline</th><th>Leg km</th></tr></thead><tbody>
+{% for s in stops %}<tr><td>{{ loop.index }}</td><td>{{ s.label }} ({{ s.quantity }} {{ s.unit }})</td><td>{{ s.pickup_location }}</td><td>{{ s.pickup_end }}</td><td>{{ s.leg_km }}</td></tr>
+{% else %}<tr><td colspan="5">No eligible pickup stops right now.</td></tr>{% endfor %}
+</tbody></table></div>{% endblock %}

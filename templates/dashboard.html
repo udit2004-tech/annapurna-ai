@@ -1,0 +1,31 @@
+{% extends "base.html" %}{% block content %}
+<h1 class="text-3xl font-bold">Welcome, {{ user.name }}</h1>
+<p class="text-stone-600">{{ ROLE_LABELS[user.role] }}{% if inst %} · {{ inst.name }}{% endif %} · Status: {{ user.status }}</p>
+{% if user.status != 'active' %}<div class="bg-amber-100 p-4 rounded mt-4">Your account is {{ user.status }}. Complete <a class="underline" href="/kyc">KYC verification</a> to activate it.</div>{% endif %}
+<div class="grid md:grid-cols-3 gap-4 mt-6">
+{% if user.role=='super_admin' %}
+<div class="bg-white p-4 rounded shadow"><h2 class="font-bold">Institutions</h2>{% for i in institutions %}<p>{{ i.name }} ({{ i.type }})</p>{% else %}<p>No institutions yet.</p>{% endfor %}</div>
+<div class="bg-white p-4 rounded shadow"><h2 class="font-bold">KYC awaiting review</h2>{% for k in kyc %}<p>{{ k.name }} — {{ k.status }}</p>{% else %}<p>No KYC awaiting review.</p>{% endfor %}</div>
+<div class="bg-white p-4 rounded shadow"><h2 class="font-bold">Recent activity</h2>{% for a in issues %}<p class="text-sm">{{ a.action }} — {{ a.created_at }}</p>{% else %}<p>No activity yet.</p>{% endfor %}</div>
+<a href="/admin" class="bg-emerald-700 text-white px-4 py-2 rounded text-center">Open Super Admin panel</a>
+{% elif user.role in ['institution_admin','kitchen_manager'] %}
+<div class="bg-white p-4 rounded shadow"><h2 class="font-bold">Pending requests</h2><p class="text-2xl">{{ pending }}</p></div>
+<div class="bg-white p-4 rounded shadow"><h2 class="font-bold">Recent forecasts</h2>{% for f in forecasts %}<p>{{ f.food_item }} — {{ f.predicted_demand }} kg ({{ f.forecast_date }})</p>{% else %}<p>No forecasts yet.</p>{% endfor %}</div>
+<div class="bg-white p-4 rounded shadow"><h2 class="font-bold">Active donations</h2>{% for d in donations %}<p>{{ d.food_name }} — {{ d.status }}</p>{% else %}<p>No donations yet.</p>{% endfor %}</div>
+<div class="flex gap-2 flex-wrap"><a href="/forecast" class="bg-emerald-700 text-white px-4 py-2 rounded">Generate forecast</a>
+<a href="/donations/new" class="bg-amber-500 px-4 py-2 rounded font-bold">Create donation</a>
+<a href="/requests" class="border px-4 py-2 rounded bg-white">Review requests</a><a href="/analytics" class="border px-4 py-2 rounded bg-white">Analytics</a></div>
+{% elif user.role=='ngo' %}
+<div class="bg-white p-4 rounded shadow md:col-span-2"><h2 class="font-bold">Available eligible food</h2>{% for d in available %}<p><a class="underline" href="/donations/{{ d.id }}">{{ d.food_name }}</a> — {{ d.quantity }} {{ d.unit }} · pickup by {{ d.pickup_end }}</p>{% else %}<p>No eligible donations available right now.</p>{% endfor %}</div>
+<div class="bg-white p-4 rounded shadow"><h2 class="font-bold">My requests</h2>{% for r in mine %}<p>{{ r.food_name }} — {{ r.status }}</p>{% else %}<p>No requests yet.</p>{% endfor %}</div>
+<a href="/marketplace" class="bg-emerald-700 text-white px-4 py-2 rounded text-center">Browse marketplace</a>
+{% elif user.role=='volunteer' %}
+<div class="bg-white p-4 rounded shadow md:col-span-3"><h2 class="font-bold">Assigned tasks</h2>{% for t in tasks %}<p>{{ t.food_name }} — {{ t.status }} · {{ t.pickup_location }}</p>{% else %}<p>No assigned tasks.</p>{% endfor %}</div>
+<a href="/tasks" class="bg-emerald-700 text-white px-4 py-2 rounded text-center">Open my tasks</a>
+{% elif user.role=='sponsor' %}
+<div class="bg-white p-4 rounded shadow"><h2 class="font-bold">Total contributed</h2><p class="text-2xl">₹{{ "%.0f"|format(sponsor.total_contributed if sponsor else 0) }}</p></div>
+<div class="bg-white p-4 rounded shadow md:col-span-2"><h2 class="font-bold">Contributions</h2>{% for c in contributions %}<p>₹{{ c.amount }} → {{ c.inst_name }} ({{ c.created_at }})</p>{% else %}<p>No contributions yet.</p>{% endfor %}</div>
+<a href="/sponsor" class="bg-emerald-700 text-white px-4 py-2 rounded text-center">Sponsor impact</a>
+{% endif %}</div>
+<div class="flex gap-2 flex-wrap mt-4"><a href="/marketplace" class="border bg-white px-4 py-2 rounded">Marketplace</a><a href="/map" class="border bg-white px-4 py-2 rounded">Map</a><a href="/recipes" class="border bg-white px-4 py-2 rounded">Zero-waste recipes</a><a href="/emergency" class="border bg-white px-4 py-2 rounded">Emergency banquet mode</a></div>
+{% endblock %}

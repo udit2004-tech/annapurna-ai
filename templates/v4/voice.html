@@ -1,0 +1,41 @@
+{% extends "base.html" %}{% block content %}
+<h1 class="text-xl font-bold text-white drop-shadow">Voice Assistant</h1>
+<p class="text-sm text-slate-500 mt-1">Speak in Hindi or English. Try: "marketplace", "donate food", "emergency help", "community fridge", "rewards", or "search rice".</p>
+<div class="card mt-2">
+<label class="lbl" for="vlang">Language / भाषा</label>
+<select id="vlang" class="inp"><option value="hi-IN">हिंदी</option><option value="en-IN">English</option></select>
+<button id="vstart" class="btn-primary" type="button">🎤 Start listening</button>
+<button id="vstop" class="btn-secondary" type="button">Stop voice</button>
+<p id="vstatus" class="text-sm mt-2" role="status">Ready.</p>
+<p id="vtext" class="text-sm"></p>
+</div>
+{% endblock %}{% block scripts %}
+<script>
+const statusEl=document.getElementById('vstatus'), textEl=document.getElementById('vtext');
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+function speak(msg){ if(!('speechSynthesis' in window)){statusEl.textContent=msg;return;}
+  const u=new SpeechSynthesisUtterance(msg); u.lang=document.getElementById('vlang').value;
+  const v=speechSynthesis.getVoices().find(v=>v.lang&&v.lang.startsWith(u.lang.slice(0,2)));
+  if(!v){statusEl.textContent=msg+' (No voice for this language on this device, so it cannot be spoken aloud here.)';return;}
+  u.voice=v; speechSynthesis.speak(u); statusEl.textContent=msg; }
+function handle(cmd){
+  cmd=cmd.toLowerCase(); textEl.textContent='Heard: '+cmd;
+  const routes=[['marketplace','/marketplace'],['बाज़ार','/marketplace'],['donate','/donations/new'],['दान','/donations/new'],
+    ['emergency','/v4/emergency-help'],['आपात','/v4/emergency-help'],['fridge','/v4/fridges'],['फ्रिज','/v4/fridges'],
+    ['reward','/v4/rewards'],['इनाम','/v4/rewards'],['rescue','/pro/rescue'],['chatbot','/pro/chatbot'],
+    ['dashboard','/dashboard'],['event','/v4/events'],['support','/v4/support']];
+  if(cmd.startsWith('search ')||cmd.startsWith('खोज')){const q=cmd.replace(/^(search|खोज)\s*/,'');
+    speak('Searching marketplace for '+q); location.href='/marketplace?q='+encodeURIComponent(q); return;}
+  for(const [k,url] of routes){ if(cmd.includes(k)){ speak('Opening '+k); location.href=url; return; } }
+  speak('I did not understand that command. Try marketplace, donate food, or emergency help.');
+}
+document.getElementById('vstart').addEventListener('click',()=>{
+  if(!SR){statusEl.textContent='Speech recognition is not supported in this browser. Try Chrome on your phone — nothing was recorded.';return;}
+  const r=new SR(); r.lang=document.getElementById('vlang').value; r.interimResults=false;
+  statusEl.textContent='Listening… speak now.';
+  r.onresult=e=>handle(e.results[0][0].transcript);
+  r.onerror=e=>{statusEl.textContent='Could not hear you ('+e.error+'). Please try again.';};
+  r.start();
+});
+document.getElementById('vstop').addEventListener('click',()=>{speechSynthesis.cancel();statusEl.textContent='Voice stopped.';});
+</script>{% endblock %}

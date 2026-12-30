@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% block content %}
+<h1 class="text-xl font-bold text-[#14532D] dark:text-emerald-300">Restaurant Dashboard</h1>
+<div class="flex flex-wrap gap-2 mt-2">
+<a href="/restaurant/menu" class="btn-primary">Menu Items</a>
+<a href="/restaurant/orders/new" class="btn-primary">New Order</a>
+<a href="/restaurant/tables" class="btn-secondary">Tables</a>
+<a href="/donations/new" class="btn-secondary">Donate Surplus</a></div>
+<h2 class="font-bold mt-3 mb-1">Recent Orders</h2>
+{% if orders %}<table class="tbl"><thead><tr><th>ID</th><th>Customer</th><th>Source</th><th>Total (₹)</th><th>Status</th><th></th></tr></thead>
+<tbody>{% for o in orders %}<tr><td>{{ o.id }}</td><td>{{ o.customer_name }}</td><td>{{ o.source }}</td><td>{{ o.total }}</td><td>{{ o.status }}</td><td><a class="link" href="/restaurant/orders/{{ o.id }}">Open</a></td></tr>{% endfor %}</tbody></table>
+{% else %}<p class="empty">No orders yet.</p>{% endif %}
+<h2 class="font-bold mt-3 mb-1">Menu (top 10)</h2>
+{% if items %}<table class="tbl"><thead><tr><th>Name</th><th>Category</th><th>Price (₹)</th><th>Type</th></tr></thead>
+<tbody>{% for i in items %}<tr><td>{{ i.name }}</td><td>{{ i.category }}</td><td>{{ i.price }}</td><td>{{ i.food_type }}</td></tr>{% endfor %}</tbody></table>
+{% else %}<p class="empty">No menu items yet — add one.</p>{% endif %}
+{% endblock %}

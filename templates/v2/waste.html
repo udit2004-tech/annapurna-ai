@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% block content %}
+<h1 class="text-xl font-bold text-[#14532D] dark:text-emerald-300">Food Waste</h1>
+<p class="mt-2"><a href="/waste/dashboard" class="btn-secondary">Waste Dashboard</a></p>
+<form method="post" action="/waste" class="card mt-2 max-w-xl">
+<label class="lbl">Category</label><select name="category" class="inp"><option value="prep">prep</option><option value="spoilage">spoilage</option><option value="expired">expired</option><option value="leftover">leftover</option></select>
+<label class="lbl mt-2">Quantity (kg)</label><input name="kg" type="number" step="0.01" class="inp" required>
+<label class="lbl mt-2">Cost (₹)</label><input name="cost" type="number" step="0.01" class="inp">
+<label class="lbl mt-2">Note</label><input name="note" class="inp">
+<button class="btn-primary mt-2">Record Waste</button></form>
+{% if rows %}<table class="tbl mt-3"><thead><tr><th>Category</th><th>Kg</th><th>Cost (₹)</th><th>Note</th><th>Recorded</th></tr></thead>
+<tbody>{% for r in rows %}<tr><td>{{ r.category }}</td><td>{{ r.kg }}</td><td>{{ r.cost }}</td><td>{{ r.note or '' }}</td><td>{{ r.recorded_at }}</td></tr>{% endfor %}</tbody></table>
+{% else %}<p class="empty">No waste records yet.</p>{% endif %}
+{% endblock %}

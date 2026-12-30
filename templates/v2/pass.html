@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% block content %}
+<h1 class="text-xl font-bold text-[#14532D] dark:text-emerald-300">Meal Pass</h1>
+<div class="card mt-2 max-w-md">
+<p class="text-sm"><b>Student:</b> {{ booking.student_name }} · <b>{{ booking.meal }}</b> on {{ booking.meal_date }} · Status: {{ booking.status }}</p>
+<img src="/static/qr/{{ token.token }}.png" alt="Meal pass QR code" class="w-48 h-48 mt-2 border rounded">
+<p class="text-sm mt-2">Verify at: <a class="link" href="/verify2/{{ token.token }}">/verify2/{{ token.token }}</a> (one-time use, expires {{ token.expires_at }})</p>
+<form method="post" action="/mess/booking/{{ booking.id }}/status" class="flex gap-2 mt-2">
+<select name="status" class="inp w-auto"><option value="attended">attended</option><option value="cancelled">cancelled</option></select>
+<button class="btn-primary">Update Attendance</button></form>
+</div>
+{% endblock %}

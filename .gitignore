@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+annapurna.db
+.env
+static/qr/*.png
+uploads/recognition/*.png
+uploads/donations/*.png
+# Binary files are not in this repo snapshot:
+# - models/*.pkl retrain automatically on first forecast use
+# - static/img/*.jpg are illustrative photos; add your own to restore banners
+models/*.pkl
