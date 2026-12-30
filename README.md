@@ -2,6 +2,9 @@
 
 **Save Food. Share Hope. Build a Hunger-Free Future.**
 
+**Live demo:** https://annapurna-ai-gamma.vercel.app/  
+**Code:** https://github.com/udit2004-tech/annapurna-ai
+
 Surplus food, safely shared. A Flask + SQLite app that forecasts canteen demand with a RandomForest model, safety-screens surplus food, matches it to nearby NGOs, and verifies pickup and delivery.
 
 ## Quick start
