@@ -5,11 +5,5 @@
       "maxDuration": 60,
       "excludeFiles": "{test_*.py,models/**,build_templates.py}"
     }
-  },
-  "rewrites": [
-    {
-      "source": "/(.*)",
-      "destination": "/app.py"
-    }
-  ]
+  }
 }
