@@ -6,10 +6,19 @@ more than one table wrapped in a transaction (``with conn:``).
 No user-supplied institution id is ever trusted: callers must first check
 membership / permission and only then pass the verified id in.
 """
+import os
 import sqlite3
 from pathlib import Path
 
-DB_PATH = Path(__file__).parent / "annapurna.db"
+# Vercel's filesystem is read-only except /tmp, so the demo database
+# lives there (it resets on cold starts). Locally it stays in the
+# project folder. ANNAPURNA_DB overrides either.
+if os.environ.get("ANNAPURNA_DB"):
+    DB_PATH = Path(os.environ["ANNAPURNA_DB"])
+elif os.environ.get("VERCEL"):
+    DB_PATH = Path("/tmp/annapurna.db")
+else:
+    DB_PATH = Path(__file__).parent / "annapurna.db"
 
 SCHEMA = """
 PRAGMA foreign_keys = ON;

@@ -44,6 +44,15 @@ ROLE_LABELS = {"super_admin": "Super Admin", "institution_admin": "Institution A
 MEAL_KG_PER_PERSON = 0.45  # documented assumption, shown in analytics
 
 init_db()
+if os.environ.get("VERCEL"):
+    # Fresh serverless instance = empty /tmp database. Seed the labelled
+    # demo data once so the public demo has working logins.
+    _c = sqlite3.connect(os.path.join("/tmp", "annapurna.db"))
+    _empty = _c.execute("SELECT COUNT(*) FROM users").fetchone()[0] == 0
+    _c.close()
+    if _empty:
+        import runpy
+        runpy.run_path(os.path.join(os.path.dirname(__file__), "seed.py"))
 app.teardown_appcontext(close_db)
 serializer = URLSafeTimedSerializer(app.secret_key)
 
