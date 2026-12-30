@@ -1,4 +1,4 @@
-# Annapurna AI Pro v4 — Smart Food Ecosystem
+# Annapurna — Smart Food Ecosystem
 
 **Save Food. Share Hope. Build a Hunger-Free Future.**
 
