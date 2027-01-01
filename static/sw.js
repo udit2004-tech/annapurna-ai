@@ -2,7 +2,7 @@
 // Live pages (food availability, personal data) are network-first and
 // never served stale; offline shows an honest offline page.
 const CACHE = 'annapurna-v4-static';
-const STATIC = ['/static/css/glass.css', '/static/manifest.json'];
+const STATIC = ['/static/css/glass.css', '/static/manifest.json', '/v4/offline'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(STATIC)).then(() => self.skipWaiting()));
 });
