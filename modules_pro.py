@@ -43,9 +43,14 @@ def cu():
 def login_req(fn):
     @wraps(fn)
     def w(*a, **kw):
-        if not cu():
+        u = cu()
+        if not u:
             flash("Please log in first.", "error")
             return redirect(url_for("login", next=request.path))
+        if u["status"] != "active":
+            session.clear()
+            flash("Your account is not active. Contact support.", "error")
+            return redirect(url_for("login"))
         return fn(*a, **kw)
     return w
 
@@ -101,7 +106,7 @@ def notify_event(db, user_id, event, title, body="", link=""):
     was sent through a provider that is not configured."""
     notify(db, user_id, title, body, link)
     if app_config.CONFIGURED["twilio_whatsapp"]:
-        status = "whatsapp_configured_see_guide"
+        status = "whatsapp_configured_not_sent_see_guide"
     else:
         status = "in_app_only_whatsapp_not_configured"
     db.execute("INSERT INTO notification_log (user_id, event, channel, status, details) VALUES (?,?,?,?,?)",
@@ -461,11 +466,15 @@ def otp_request():
             return jsonify({"ok": False, "error": "You cannot request an OTP for this collection."}), 403
     if purpose == "volunteer_identity" and ref_id != u["id"]:
         return jsonify({"ok": False, "error": "Identity OTP can only be requested for yourself."}), 403
+    recent = db.execute("SELECT COUNT(*) c FROM otp_verifications WHERE user_id=? AND created_at >= datetime('now','-1 hour')", (u["id"],)).fetchone()["c"]
+    if recent >= 5:
+        return jsonify({"ok": False, "error": "Too many OTP requests — try again in an hour."}), 429
     code = f"{secrets.randbelow(900000) + 100000:06d}"
+    salt = secrets.token_hex(8)
     exp = (datetime.now() + timedelta(minutes=10)).strftime("%Y-%m-%d %H:%M:%S")
     with db:
         db.execute("INSERT INTO otp_verifications (token_hash, purpose, ref_id, user_id, expires_at) VALUES (?,?,?,?,?)",
-                   (_hash_token(code), purpose, ref_id, u["id"], exp))
+                   (salt + ":" + hashlib.sha256((salt + code).encode()).hexdigest(), purpose, ref_id, u["id"], exp))
         audit(db, u["id"], "otp_requested", f"purpose={purpose} ref={ref_id}")
     # Demo-safe: the code is returned in the response for the assigned volunteer
     # to show the donor/recipient in person. In production this would be sent
@@ -493,8 +502,15 @@ def otp_verify():
             return jsonify({"ok": False, "error": "Only the assigned volunteer can verify this OTP."}), 403
     elif active and active["user_id"] != u["id"] and u["role"] not in ADMIN_ROLES:
         return jsonify({"ok": False, "error": "You cannot verify this OTP."}), 403
-    row = db.execute("SELECT * FROM otp_verifications WHERE token_hash=? AND purpose=? AND ref_id=?",
-                     (_hash_token(code), purpose, ref_id)).fetchone()
+    row = None
+    for cand in db.execute("SELECT * FROM otp_verifications WHERE purpose=? AND ref_id=? AND used_at IS NULL AND expires_at >= datetime('now') ORDER BY id DESC LIMIT 5", (purpose, ref_id)).fetchall():
+        stored = cand["token_hash"] or ""
+        if ":" in stored:
+            salt, want = stored.split(":", 1)
+            if secrets.compare_digest(hashlib.sha256((salt + code).encode()).hexdigest(), want):
+                row = cand; break
+        elif secrets.compare_digest(stored, _hash_token(code)):
+            row = cand; break
     if not row:
         if active:
             with db:
@@ -567,10 +583,13 @@ def _chat_answer(u, db, text, lang):
         return f"You have created {rows} donation(s). See /donations for their statuses.", "donation"
     if "nearby ngo" in low or "near" in low and "ngo" in low:
         rows = db.execute("SELECT COUNT(*) c FROM users u JOIN institutions i ON i.id=u.institution_id WHERE u.role='ngo' AND i.verification_status='verified'").fetchone()["c"]
-        return f"There are {rows} verified NGO(s) on the platform. See /pro/ngos for the list.", "ngo"
+        return f"There are {rows} verified NGO(s) on the platform (not filtered by distance — location-based matching is not implemented). See /pro/ngos for the list.", "ngo"
     if "low stock" in low or "inventory" in low:
+        if u["institution_id"]:
+            rows = db.execute("SELECT COUNT(*) c FROM inventory_items WHERE institution_id=?", (u["institution_id"],)).fetchone()["c"]
+            return f"Your organisation has {rows} inventory item(s) recorded. Low-stock and expiry alerts are on the admin dashboard (/pro/admin-dashboard).", "donation"
         rows = db.execute("SELECT COUNT(*) c FROM inventory_items").fetchone()["c"]
-        return f"There are {rows} inventory item(s) recorded. Low-stock and expiry alerts are on the admin dashboard (/pro/admin-dashboard).", "donation"
+        return f"There are {rows} inventory item(s) recorded on the platform. Low-stock and expiry alerts are on the admin dashboard (/pro/admin-dashboard).", "donation"
     if topic in kb:
         return kb[topic], topic
     return (kb["donation"] if lang == "hi" else "I can help with donations, donation status, nearby verified NGOs, volunteer assignments, food safety guidance, inventory, forecasts, waste and reports — in English or Hindi. Ask, for example: 'how do I donate food?'"), "general"
