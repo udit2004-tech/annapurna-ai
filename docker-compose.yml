@@ -4,7 +4,7 @@ services:
     ports:
       - "8000:8000"
     environment:
-      - SECRET_KEY=${SECRET_KEY:-change-me-to-a-long-random-value}
+      - SECRET_KEY=${SECRET_KEY:?Set a strong SECRET_KEY in .env}
     volumes:
       - annapurna-data:/app/uploads
 volumes:
