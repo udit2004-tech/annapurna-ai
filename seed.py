@@ -1,9 +1,23 @@
-"""Seed demo data. Run: .venv/bin/python seed.py
-Resets annapurna.db. All demo accounts use the passwords in README /
-COMPLETION_REPORT.md. Coordinates are labelled demo coordinates (Pune).
+"""Seed LOCAL demo data only.
+Run: ANNAPURNA_SEED_DEMO=1 ANNAPURNA_DEMO_PASSWORD='<choose-locally>' .venv/bin/python seed.py
+Refuses to run without the explicit opt-in, and always refuses on
+production/public hosts (Vercel/Render/production env). Demo passwords
+are never hardcoded or published: they come from ANNAPURNA_DEMO_PASSWORD
+or are generated once and printed to this local terminal only.
+Resets the local annapurna.db. Coordinates are labelled demo (Pune).
 """
 import os
+import secrets as _secrets
 import sqlite3
+import sys
+
+if os.environ.get("ANNAPURNA_SEED_DEMO") != "1":
+    sys.exit("Refusing to seed: set ANNAPURNA_SEED_DEMO=1 for local demo seeding only.")
+if (os.environ.get("VERCEL") or os.environ.get("RENDER")
+        or os.environ.get("ANNAPURNA_ENV", "").lower() == "production"
+        or os.environ.get("FLASK_ENV", "").lower() == "production"):
+    sys.exit("Refusing to seed demo accounts on a production/public host.")
+DEMO_PASSWORD = os.environ.get("ANNAPURNA_DEMO_PASSWORD") or (_secrets.token_urlsafe(12) + "Aa1!")
 from werkzeug.security import generate_password_hash
 
 from database import DB_PATH, init_db
@@ -31,12 +45,12 @@ i1 = inst("Shree Canteen, Pune", "institution", lat=18.5204, lng=73.8567)
 i2 = inst("Seva Food Foundation", "ngo", lat=18.5314, lng=73.8446, cap=150)
 i3 = inst("Annapurna Community Kitchen", "kitchen", lat=18.5018, lng=73.8630, cap=300)
 
-admin = user("Super Admin", "admin@annapurna.ai", "Admin123!", "super_admin")
-kitchen = user("Kavita Kitchen", "kitchen@annapurna.ai", "Kitchen123!", "kitchen_manager", i1, capacity_kg=200)
-inst_admin = user("Ravi Admin", "admin-inst@annapurna.ai", "Admin123!", "institution_admin", i1)
-ngo = user("Seva NGO", "ngo@annapurna.ai", "Ngo12345!", "ngo", i2, capacity_kg=150, lat=18.5314, lng=73.8446, dietary="veg")
-vol = user("Asha Volunteer", "volunteer@annapurna.ai", "Volunteer123!", "volunteer", None, lat=18.5204, lng=73.8567)
-spon = user("Meera Sponsor", "sponsor@annapurna.ai", "Sponsor123!", "sponsor")
+admin = user("Super Admin", "admin@annapurna.ai", DEMO_PASSWORD, "super_admin")
+kitchen = user("Kavita Kitchen", "kitchen@annapurna.ai", DEMO_PASSWORD, "kitchen_manager", i1, capacity_kg=200)
+inst_admin = user("Ravi Admin", "admin-inst@annapurna.ai", DEMO_PASSWORD, "institution_admin", i1)
+ngo = user("Seva NGO", "ngo@annapurna.ai", DEMO_PASSWORD, "ngo", i2, capacity_kg=150, lat=18.5314, lng=73.8446, dietary="veg")
+vol = user("Asha Volunteer", "volunteer@annapurna.ai", DEMO_PASSWORD, "volunteer", None, lat=18.5204, lng=73.8567)
+spon = user("Meera Sponsor", "sponsor@annapurna.ai", DEMO_PASSWORD, "sponsor")
 
 # Approved KYC for the demo institution + NGO (so they are active, not pending)
 for uid, org in ((kitchen, "Shree Canteen, Pune"), (ngo, "Seva Food Foundation")):
@@ -64,10 +78,10 @@ conn.execute("INSERT INTO forecasts (user_id, institution_id, food_item, categor
 # ---- v2 demo data (labelled demo in the UI) ----
 i4 = inst("Spice Route Restaurant", "restaurant", lat=18.5204, lng=73.8567, cap=120)
 i5 = inst("Grand Annapurna Hotel", "hotel", lat=18.5400, lng=73.8600, cap=80)
-rest_mgr = user("Rohan Restaurant", "restaurant@annapurna.ai", "Restaurant123!", "restaurant_manager", i4, capacity_kg=120)
-hotel_mgr = user("Hema Hotel", "hotel@annapurna.ai", "Hotel12345!", "hotel_manager", i5, capacity_kg=80)
-bene = user("Demo Beneficiary", "beneficiary@annapurna.ai", "Beneficiary123!", "beneficiary", None)
-donor_u = user("Dev Donor", "donor@annapurna.ai", "Donor12345!", "donor", i4)
+rest_mgr = user("Rohan Restaurant", "restaurant@annapurna.ai", DEMO_PASSWORD, "restaurant_manager", i4, capacity_kg=120)
+hotel_mgr = user("Hema Hotel", "hotel@annapurna.ai", DEMO_PASSWORD, "hotel_manager", i5, capacity_kg=80)
+bene = user("Demo Beneficiary", "beneficiary@annapurna.ai", DEMO_PASSWORD, "beneficiary", None)
+donor_u = user("Dev Donor", "donor@annapurna.ai", DEMO_PASSWORD, "donor", i4)
 for uid, org in ((rest_mgr, "Spice Route Restaurant"), (hotel_mgr, "Grand Annapurna Hotel")):
     conn.execute("INSERT INTO kyc_applications (user_id, role_type, org_name, address, operating_area, representative, status, reviewer_id) VALUES (?,?,?,?,?,?, 'approved', ?)",
                  (uid, "restaurant_manager" if uid == rest_mgr else "hotel_manager", org, "Pune, Maharashtra", "Pune", "Representative", admin))
@@ -136,4 +150,4 @@ conn.execute("INSERT INTO food_rescue_events (name, event_type, event_date, loca
              ("Demo College Fest Surplus", "college", (conn.execute("SELECT datetime('now','localtime','+3 days')").fetchone()[0]), "Future University, Bareilly", 60, "Demo Organizer", admin))
 conn.commit()
 conn.close()
-print("Seeded. Demo logins: admin@annapurna.ai / Admin123!, kitchen@annapurna.ai / Kitchen123!, restaurant@annapurna.ai / Restaurant123!, hotel@annapurna.ai / Hotel12345!, ngo@annapurna.ai / Ngo12345!, volunteer@annapurna.ai / Volunteer123!, beneficiary@annapurna.ai / Beneficiary123!, sponsor@annapurna.ai / Sponsor123!")
+print("Seeded local demo data. Demo account emails are in README; password is the ANNAPURNA_DEMO_PASSWORD you set (or generated for this local run only):", DEMO_PASSWORD)

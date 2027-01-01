@@ -5,8 +5,28 @@ is stored in this file or in the repository. The app starts with every
 optional service unconfigured; each such service has a labelled fallback.
 """
 import os
+import secrets as _secrets
 
-SECRET_KEY = os.environ.get("SECRET_KEY", "dev-only-change-me-annapurna")
+_KNOWN_DEFAULTS = {"dev-only-change-me-annapurna", "change-me", "secret"}
+
+def _is_production():
+    return bool(os.environ.get("VERCEL") or os.environ.get("RENDER")
+                or os.environ.get("ANNAPURNA_ENV", "").lower() == "production"
+                or os.environ.get("FLASK_ENV", "").lower() == "production")
+
+def resolve_secret_key():
+    """Fail closed in production; ephemeral random key for local dev only."""
+    key = os.environ.get("SECRET_KEY", "")
+    if key and key not in _KNOWN_DEFAULTS and len(key) >= 32:
+        return key
+    if _is_production():
+        raise RuntimeError("SECRET_KEY must be set to a strong random value (>=32 chars) in production")
+    return _secrets.token_hex(32)
+
+IS_PRODUCTION = _is_production()
+PUBLIC_DEMO = bool(os.environ.get("VERCEL") or os.environ.get("ANNAPURNA_PUBLIC_DEMO") == "1")
+
+SECRET_KEY = resolve_secret_key()
 DATABASE_URL = os.environ.get("DATABASE_URL", "sqlite:///annapurna.db")
 GOOGLE_MAPS_API_KEY = os.environ.get("GOOGLE_MAPS_API_KEY", "")
 GOOGLE_MAPS_SERVER_KEY = os.environ.get("GOOGLE_MAPS_SERVER_KEY", "")

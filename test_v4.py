@@ -6,10 +6,25 @@ import os
 import sqlite3
 import sys
 os.chdir(os.path.dirname(__file__))
+os.environ.setdefault("ANNAPURNA_SEED_DEMO", "1")  # local test seeding opt-in (AN-01)
+os.environ.setdefault("ANNAPURNA_DEMO_PASSWORD", "LocalTest123!")
+DEMO_PW = os.environ["ANNAPURNA_DEMO_PASSWORD"]
 import seed  # noqa: F401
 import app as appmod
 
 client = appmod.app.test_client()
+
+import re as _re
+_raw_post = client.post
+def _csrf_post(path, *a, **kw):
+    """Browser-equivalent POST: fetch the page CSRF token and submit it."""
+    data = kw.get("data")
+    if data is None or (isinstance(data, dict) and "csrf_token" not in data):
+        m = _re.search(rb'name="csrf-token" content="([^"]+)"', client.get("/login").data)
+        if m:
+            kw["data"] = {**(data or {}), "csrf_token": m.group(1).decode()}
+    return _raw_post(path, *a, **kw)
+client.post = _csrf_post
 passed, failed = [], []
 
 
@@ -40,7 +55,7 @@ check("landing shows v4 tagline", b"Save Food. Share Hope" in r.data)
 r = client.get("/v4/offline")
 check("offline page honest", r.status_code == 200 and b"offline" in r.data.lower())
 
-login("kitchen@annapurna.ai", "Kitchen123!")
+login("kitchen@annapurna.ai", DEMO_PW)
 r = client.get("/v4")
 check("v4 hub renders with counts", r.status_code == 200 and b"Smart Food Ecosystem" in r.data)
 r = client.get("/v4/voice")
@@ -96,7 +111,7 @@ r = client.post(f"/v4/events/{eid}/complete", data={"actual_kg": "36"}, follow_r
 check("rescue event completed with meals estimate", b"36 kg rescued" in r.data)
 
 # 6 emergency help: create + duplicate prevented + status
-login("beneficiary@annapurna.ai", "Beneficiary123!")
+login("beneficiary@annapurna.ai", DEMO_PW)
 r = client.post("/v4/emergency-help",
                 data={"name": "Test", "phone": "9999999999", "location": "Bareilly",
                       "people_count": "10", "urgency": "critical"}, follow_redirects=True)
@@ -106,29 +121,29 @@ r = client.post("/v4/emergency-help",
                       "people_count": "10", "urgency": "critical"}, follow_redirects=True)
 check("duplicate emergency request prevented", b"duplicate" in r.data.lower())
 rid = db().execute("SELECT id FROM emergency_food_requests LIMIT 1").fetchone()["id"]
-login("ngo@annapurna.ai", "Ngo12345!")
+login("ngo@annapurna.ai", DEMO_PW)
 r = client.post(f"/v4/emergency-help/{rid}/status", data={"status": "fulfilled"},
                 follow_redirects=True)
 check("NGO marks emergency fulfilled", b"marked fulfilled" in r.data)
 
 # 7 support tickets: create + admin respond
-login("volunteer@annapurna.ai", "Volunteer123!")
+login("volunteer@annapurna.ai", DEMO_PW)
 r = client.post("/v4/support", data={"category": "technical", "subject": "Test ticket",
                                      "description": "GPS page slow", "priority": "normal"},
                 follow_redirects=True)
 check("support ticket created", b"Support ticket" in r.data and b"created" in r.data)
 tid = db().execute("SELECT id FROM support_tickets LIMIT 1").fetchone()["id"]
-login("admin@annapurna.ai", "Admin123!")
+login("admin@annapurna.ai", DEMO_PW)
 r = client.post(f"/v4/support/{tid}/respond",
                 data={"status": "resolved", "admin_response": "Fixed in v4."},
                 follow_redirects=True)
 check("admin responds to ticket", b"updated to resolved" in r.data)
 
 # 8 favourites, recurring, images, contribute, privacy
-login("ngo@annapurna.ai", "Ngo12345!")
+login("ngo@annapurna.ai", DEMO_PW)
 r = client.post(f"/v4/favourites/{did}", follow_redirects=True)
 check("favourite saved", b"Saved" in r.data)
-login("kitchen@annapurna.ai", "Kitchen123!")
+login("kitchen@annapurna.ai", DEMO_PW)
 r = client.post("/v4/recurring", data={"food_name": "Daily Rice", "quantity": "10",
                                        "frequency": "daily", "pickup_location": "Shree Canteen",
                                        "packaging": "Steel", "storage_method": "Hot holding"},

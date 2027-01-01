@@ -112,10 +112,7 @@ T["login.html"] = """{% extends "base.html" %}{% block content %}
 <button type="submit" class="bg-emerald-700 text-white px-5 py-2 rounded font-bold">Log in</button>
 <p class="text-sm"><a class="text-emerald-700 underline" href="/forgot">Forgot password?</a> · <a class="text-emerald-700 underline" href="/register">Create an account</a></p>
 <p class="text-xs text-stone-500">After 5 failed logins the account locks for 15 minutes. Suspended, rejected and pending accounts cannot log in.</p></form>
-<h2 class="font-bold mt-6 mb-2">Demo credentials</h2>
-<div class="bg-white p-4 rounded shadow text-sm space-y-1">
-<p>Super Admin — admin@annapurna.ai / Admin123!</p><p>Kitchen Manager — kitchen@annapurna.ai / Kitchen123!</p>
-<p>NGO — ngo@annapurna.ai / Ngo12345!</p><p>Volunteer — volunteer@annapurna.ai / Volunteer123!</p><p>Sponsor — sponsor@annapurna.ai / Sponsor123!</p></div>
+<p class="text-sm text-stone-500 mt-6">Public demo: data resets — do not enter real personal data. No demo accounts are provided; register your own account. Local demo seeding is opt-in only (see README).</p></div>
 {% endblock %}"""
 
 T["logout.html"] = """{% extends "base.html" %}{% block content %}

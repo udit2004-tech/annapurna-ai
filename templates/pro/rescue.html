@@ -46,6 +46,8 @@ Stored at {{ b.storage_location or '—' }}{% if b.org_name %} ({{ b.org_name }}
 <div><label class="lbl" for="pack-{{ b.id }}">Packaging</label><input id="pack-{{ b.id }}" name="packaging" class="inp" placeholder="e.g. Steel containers" required></div>
 <div><label class="lbl" for="stor-{{ b.id }}">Storage method</label><input id="stor-{{ b.id }}" name="storage_method" class="inp" value="{{ b.storage_location or '' }}" placeholder="e.g. Cold storage" required></div>
 <div><label class="lbl" for="loc-{{ b.id }}">Pickup location</label><input id="loc-{{ b.id }}" name="pickup_location" class="inp" value="{{ b.org_name or '' }}" required></div>
+<div><label class="lbl" for="pd-{{ b.id }}">Actual preparation date</label><input id="pd-{{ b.id }}" name="prep_date" type="date" class="inp" required></div>
+<div><label class="lbl" for="pt-{{ b.id }}">Actual preparation time</label><input id="pt-{{ b.id }}" name="prep_time" type="time" class="inp" required></div>
 <div><label class="lbl" for="alg-{{ b.id }}">Allergens (optional)</label><input id="alg-{{ b.id }}" name="allergens" class="inp" placeholder="None / not specified"></div>
 <button class="btn-primary" type="submit">Create donation</button>
 </form>

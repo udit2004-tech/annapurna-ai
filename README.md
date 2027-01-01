@@ -2,7 +2,7 @@
 
 **Save Food. Share Hope. Build a Hunger-Free Future.**
 
-**Live demo:** https://annapurna-ai-gamma.vercel.app/  
+**Live demo (public demo — data resets, do not enter real personal data, no demo admin accounts):** https://annapurna-ai-gamma.vercel.app/  
 **Code:** https://github.com/udit2004-tech/annapurna-ai
 
 Surplus food, safely shared. A Flask + SQLite app that forecasts canteen demand with a RandomForest model, safety-screens surplus food, matches it to nearby NGOs, and verifies pickup and delivery.
@@ -13,19 +13,27 @@ Surplus food, safely shared. A Flask + SQLite app that forecasts canteen demand 
 # open http://127.0.0.1:5000
 ```
 
-## Demo credentials
-| Role | Email | Password |
-|---|---|---|
-| Super Admin | admin@annapurna.ai | Admin123! |
-| Kitchen Manager | kitchen@annapurna.ai | Kitchen123! |
-| Institution Admin | admin-inst@annapurna.ai | Admin123! |
-| NGO / Recipient | ngo@annapurna.ai | Ngo12345! |
-| Volunteer | volunteer@annapurna.ai | Volunteer123! |
-| Sponsor | sponsor@annapurna.ai | Sponsor123! |
-| Restaurant Manager | restaurant@annapurna.ai | Restaurant123! |
-| Hotel Manager | hotel@annapurna.ai | Hotel12345! |
-| Beneficiary | beneficiary@annapurna.ai | Beneficiary123! |
-| Food Donor | donor@annapurna.ai | Donor12345! |
+## Local demo accounts (never on the public demo)
+The public demo has **no seeded accounts** — data resets, so do not enter real personal data; register your own account to explore. For local development only, seed demo data explicitly:
+
+```bash
+ANNAPURNA_SEED_DEMO=1 ANNAPURNA_DEMO_PASSWORD='<choose-a-local-password>' .venv/bin/python seed.py
+```
+
+All local demo accounts below then use the password you chose. Demo passwords are never published or hardcoded, and seeding refuses to run on production/public hosts.
+
+| Role | Email (local demo only) |
+|---|---|
+| Super Admin | admin@annapurna.ai |
+| Kitchen Manager | kitchen@annapurna.ai |
+| Institution Admin | admin-inst@annapurna.ai |
+| NGO / Recipient | ngo@annapurna.ai |
+| Volunteer | volunteer@annapurna.ai |
+| Sponsor | sponsor@annapurna.ai |
+| Restaurant Manager | restaurant@annapurna.ai |
+| Hotel Manager | hotel@annapurna.ai |
+| Beneficiary | beneficiary@annapurna.ai |
+| Food Donor | donor@annapurna.ai |
 
 ## Try the full workflow (5 minutes)
 1. Log in as Kitchen Manager → **Generate forecast** (Rice, lunch, 200 consumers) → note predicted vs recommended kg.

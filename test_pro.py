@@ -4,11 +4,26 @@ PASS/FAIL and the script exits non-zero if any fail.
 """
 import os, sys, io, json, sqlite3
 os.chdir(os.path.dirname(__file__))
+os.environ.setdefault("ANNAPURNA_SEED_DEMO", "1")  # local test seeding opt-in (AN-01)
+os.environ.setdefault("ANNAPURNA_DEMO_PASSWORD", "LocalTest123!")
+DEMO_PW = os.environ["ANNAPURNA_DEMO_PASSWORD"]
 import seed  # noqa: F401  (reseeds a fresh DB)
 import app as appmod
 from database import DB_PATH
 
 client = appmod.app.test_client()
+
+import re as _re
+_raw_post = client.post
+def _csrf_post(path, *a, **kw):
+    """Browser-equivalent POST: fetch the page CSRF token and submit it."""
+    data = kw.get("data")
+    if data is None or (isinstance(data, dict) and "csrf_token" not in data):
+        m = _re.search(rb'name="csrf-token" content="([^"]+)"', client.get("/login").data)
+        if m:
+            kw["data"] = {**(data or {}), "csrf_token": m.group(1).decode()}
+    return _raw_post(path, *a, **kw)
+client.post = _csrf_post
 passed, failed = [], []
 
 def check(name, cond, extra=""):
@@ -24,10 +39,10 @@ def db():
 # 1 admin dashboard: RBAC + real counts
 r = client.get("/pro/admin-dashboard")
 check("admin dashboard requires login", r.status_code in (302, 303))
-login("volunteer@annapurna.ai", "Volunteer123!")
+login("volunteer@annapurna.ai", DEMO_PW)
 r = client.get("/pro/admin-dashboard")
 check("admin dashboard forbidden for volunteer (403)", r.status_code == 403)
-login("admin@annapurna.ai", "Admin123!")
+login("admin@annapurna.ai", DEMO_PW)
 r = client.get("/pro/admin-dashboard")
 check("admin dashboard 200 for super_admin with real counts", r.status_code == 200 and b"Total users" in r.data and b"Food rescued" in r.data)
 r = client.get("/pro/api/admin-stats")
@@ -58,7 +73,7 @@ r = client.get("/pro/maps")
 check("maps page renders (fallback when unconfigured)", r.status_code == 200 and b"Leaflet fallback" in r.data)
 
 # 6 volunteer GPS: consent gate, then location save + live view
-login("volunteer@annapurna.ai", "Volunteer123!")
+login("volunteer@annapurna.ai", DEMO_PW)
 r = client.post("/pro/volunteer/location", data={"lat": "18.52", "lng": "73.85"})
 check("location rejected without consent (403)", r.status_code == 403)
 r = client.post("/pro/volunteer/tracking", data={"consent": "on"}, follow_redirects=True)
@@ -67,12 +82,12 @@ r = client.post("/pro/volunteer/location", data={"lat": "18.52", "lng": "73.85",
 check("volunteer location saved with consent", r.status_code == 200 and json.loads(r.data)["ok"])
 r = client.post("/pro/volunteer/location", data={"lat": "999", "lng": "73.85"})
 check("out-of-range coordinates rejected", r.status_code == 400)
-login("admin@annapurna.ai", "Admin123!")
+login("admin@annapurna.ai", DEMO_PW)
 r = client.get("/pro/volunteer/live")
 check("live volunteer locations visible to admin", r.status_code == 200 and b"Asha Volunteer" in r.data)
 
 # 7 secure QR: hash-only, one-time, revoke path exists
-login("kitchen@annapurna.ai", "Kitchen123!")
+login("kitchen@annapurna.ai", DEMO_PW)
 r = client.post("/pro/qr/new", data={"kind": "donation_pickup", "ref_id": str(did)}, follow_redirects=True)
 check("secure QR created", r.status_code == 200 and b"Secure QR" in r.data)
 row = db().execute("SELECT token_hash FROM secure_qr_tokens ORDER BY id DESC LIMIT 1").fetchone()
@@ -91,7 +106,7 @@ if aid is None:
 else:
     aid = aid["id"]
     c.execute("UPDATE assignments SET volunteer_id=(SELECT id FROM users WHERE role='volunteer' LIMIT 1), status='accepted' WHERE id=?", (aid,)); c.commit()
-login("volunteer@annapurna.ai", "Volunteer123!")
+login("volunteer@annapurna.ai", DEMO_PW)
 r = client.post("/pro/otp/request", data={"purpose": "pickup", "ref_id": str(aid)})
 check("OTP requested for assigned volunteer", r.status_code == 200 and json.loads(r.data)["ok"])
 code = json.loads(r.data)["code"]
@@ -103,7 +118,7 @@ r = client.post("/pro/otp/verify", data={"code": code, "purpose": "pickup", "ref
 check("OTP cannot be reused", r.status_code in (400, 410))
 
 # 9 chatbot: EN + HI, history stored, no other-user data leaked
-login("kitchen@annapurna.ai", "Kitchen123!")
+login("kitchen@annapurna.ai", DEMO_PW)
 r = client.post("/pro/chatbot", data={"message": "how do I donate food?"}, follow_redirects=True)
 check("chatbot answers donation question", r.status_code == 200 and b"Donate Surplus Food" in r.data)
 r = client.get("/pro/chatbot")
@@ -138,7 +153,7 @@ check("delivery timeline renders", r.status_code == 200 and b"Delivery Timeline"
 
 
 # 15 Rescue Before Expiry
-login("kitchen@annapurna.ai", "Kitchen123!")
+login("kitchen@annapurna.ai", DEMO_PW)
 r = client.get("/pro/rescue")
 check("rescue page renders expiring kitchen inventory", r.status_code == 200 and b"Rescue Before Expiry" in r.data and b"Mixed Vegetables" in r.data)
 # stale eligible donation must auto-expire and leave the marketplace
@@ -158,14 +173,16 @@ batch = db().execute("""SELECT b.id FROM inventory_batches b JOIN inventory_item
                         WHERE i.name='Mixed Vegetables'""").fetchone()
 r = client.post(f"/pro/rescue/inventory/{batch['id']}/donate",
                 data={"quantity": "20", "food_type": "veg", "packaging": "Crates",
-                      "storage_method": "Cold storage", "pickup_location": "Shree Canteen, Pune"},
+                      "storage_method": "Cold storage", "pickup_location": "Shree Canteen, Pune",
+                      "prep_date": __import__("datetime").date.today().isoformat(), "prep_time": "08:00"},
                 follow_redirects=True)
 check("inventory batch creates donation -> safety checklist", r.status_code == 200 and b"safety checklist" in r.data.lower())
 rd = db().execute("SELECT * FROM donations WHERE source_batch_id=?", (batch["id"],)).fetchone()
 check("rescue donation is pending safety, never auto-eligible", rd is not None and rd["status"] == "pending_safety")
 r = client.post(f"/pro/rescue/inventory/{batch['id']}/donate",
                 data={"quantity": "20", "food_type": "veg", "packaging": "Crates",
-                      "storage_method": "Cold storage", "pickup_location": "Shree Canteen, Pune"},
+                      "storage_method": "Cold storage", "pickup_location": "Shree Canteen, Pune",
+                      "prep_date": __import__("datetime").date.today().isoformat(), "prep_time": "08:00"},
                 follow_redirects=True)
 check("same batch cannot be donated twice", db().execute(
     "SELECT COUNT(*) c FROM donations WHERE source_batch_id=?", (batch["id"],)).fetchone()["c"] == 1)
@@ -193,7 +210,7 @@ r = client.post(f"/pro/rescue/alert/{urgent_id}", follow_redirects=True)
 after = db().execute("SELECT COUNT(*) c FROM notifications WHERE user_id=?", (ngo_id,)).fetchone()["c"]
 check("urgent alert notifies verified NGOs", b"Urgent alert sent" in r.data and after > before)
 # RBAC: volunteer cannot create a rescue donation
-login("volunteer@annapurna.ai", "Volunteer123!")
+login("volunteer@annapurna.ai", DEMO_PW)
 r = client.post(f"/pro/rescue/inventory/{batch['id']}/donate", data={"quantity": "1"})
 check("volunteer cannot create rescue donation (403)", r.status_code == 403)
 

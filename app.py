@@ -28,7 +28,10 @@ from matching import rank_recipients
 from recipes import generate as generate_recipes
 
 app = Flask(__name__)
-app.secret_key = os.environ.get("SECRET_KEY", "dev-only-change-me-annapurna")
+import config as _cfg
+app.secret_key = _cfg.SECRET_KEY
+app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax",
+                  SESSION_COOKIE_SECURE=_cfg.IS_PRODUCTION)
 app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024  # 5 MB uploads
 app.config["UPLOAD_FOLDER"] = os.path.join(os.path.dirname(__file__), "uploads")
 ALLOWED_EXT = {"pdf", "png", "jpg", "jpeg"}
@@ -44,18 +47,30 @@ ROLE_LABELS = {"super_admin": "Super Admin", "institution_admin": "Institution A
 MEAL_KG_PER_PERSON = 0.45  # documented assumption, shown in analytics
 
 init_db()
-if os.environ.get("VERCEL"):
-    # Fresh serverless instance = empty /tmp database. Seed the labelled
-    # demo data once so the public demo has working logins.
-    _c = sqlite3.connect(os.path.join("/tmp", "annapurna.db"))
-    _empty = _c.execute("SELECT COUNT(*) FROM users").fetchone()[0] == 0
-    _c.close()
-    if _empty:
-        import runpy
-        runpy.run_path(os.path.join(os.path.dirname(__file__), "seed.py"))
+# AN-01: demo seeding is NEVER automatic and never runs on a public host.
+# Local-only opt-in: ANNAPURNA_SEED_DEMO=1 .venv/bin/python seed.py
+# The public demo therefore has no seeded accounts (incl. no super admin);
+# its ephemeral data resets and real personal data must not be entered.
 app.teardown_appcontext(close_db)
 serializer = URLSafeTimedSerializer(app.secret_key)
 
+
+
+# ---------------------------------------------------------------- CSRF (AN-04)
+def csrf_token():
+    tok = session.get("_csrf_token")
+    if not tok:
+        tok = secrets.token_urlsafe(32)
+        session["_csrf_token"] = tok
+    return tok
+
+@app.before_request
+def _csrf_protect():
+    if request.method in ("POST", "PUT", "PATCH", "DELETE"):
+        sent = request.headers.get("X-CSRF-Token") or request.form.get("csrf_token", "")
+        expected = session.get("_csrf_token", "")
+        if not expected or not sent or not secrets.compare_digest(str(sent), str(expected)):
+            abort(400, description="CSRF token missing or invalid. Reload the page and try again.")
 
 # ---------------------------------------------------------------- helpers
 def current_user():
@@ -119,7 +134,8 @@ def inject_globals():
         unread = get_db().execute(
             "SELECT COUNT(*) c FROM notifications WHERE user_id=? AND is_read=0",
             (u["id"],)).fetchone()["c"]
-    return dict(user=u, unread=unread, ROLE_LABELS=ROLE_LABELS)
+    return dict(user=u, unread=unread, ROLE_LABELS=ROLE_LABELS, csrf_token=csrf_token(),
+                public_demo=_cfg.PUBLIC_DEMO)
 
 
 @app.errorhandler(403)

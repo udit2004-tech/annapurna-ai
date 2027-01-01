@@ -4,7 +4,7 @@
 <script src="https://cdn.tailwindcss.com"></script>
 <script>tailwind.config={darkMode:'class',theme:{extend:{colors:{forest:'#14532D',emerald2:'#10B981',accent:'#F97316'}}}}</script>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/glass.css') }}"><link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}"><meta name="theme-color" content="#14532D"></head>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/glass.css') }}"><link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}"><meta name="theme-color" content="#14532D"><meta name="csrf-token" content="{{ csrf_token }}"></head>
 <body class="glass-bg text-[#1E293B] dark:text-slate-100 min-h-screen flex flex-col"><a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:bg-white focus:text-black focus:p-2 focus:z-50">Skip to content</a>
 <header class="glass-header text-white sticky top-0 z-40">
 <div class="max-w-6xl mx-auto px-3 py-2 flex items-center justify-between gap-2">
@@ -44,6 +44,7 @@
 <a href="/find-food">Find Free Food</a>
 {% if user %}<a href="/dashboard">Dashboard</a><a href="/hub">Hub</a><a href="/marketplace">Marketplace</a><a href="/notifications">Notifications</a><a href="/profile">Profile</a>
 {% else %}<a href="/login">Login</a><a href="/register">Register</a>{% endif %}</nav></header>
+{% if public_demo %}<div class="bg-amber-100 text-amber-900 text-center text-sm px-3 py-2" role="note"><strong>Public demo:</strong> data resets and is not persistent — do not enter real personal data. No demo admin accounts are provided; register your own account to explore.</div>{% endif %}
 <main id="main" class="fade-in flex-1 max-w-6xl w-full mx-auto px-3 py-4">
 {% with msgs=get_flashed_messages(with_categories=true) %}{% for cat,msg in msgs %}
 <div class="mb-2 px-3 py-2 rounded text-sm glass-flash {% if cat=='error' %}err text-red-800 dark:text-red-100{% else %}text-emerald-900 dark:text-emerald-100{% endif %}" role="alert">{{ msg }}</div>
@@ -52,6 +53,11 @@
 <footer class="glass-footer text-slate-300 text-sm py-4"><div class="max-w-6xl mx-auto px-3">
 <p>Annapurna — Save Food. Share Hope. Build a Hunger-Free Future.</p>
 <p class="mt-1 text-xs">Demo data is labelled as such; no partnerships, real-world statistics or testimonials are claimed. Food safety guidance follows FSSAI hot/cold holding guidance (hot ≥ 60°C, cold ≤ 5°C). A checklist is a screening step, not a safety certification.</p><p class="mt-1 text-xs">Photos: Pexels and various public web sources, used as illustrative photos.</p></div></footer>
+<script>
+(function(){var t=document.querySelector('meta[name="csrf-token"]')?.content||'';
+document.querySelectorAll('form').forEach(function(f){if((f.method||'get').toLowerCase()==='post'&&!f.querySelector('input[name="csrf_token"]')){var i=document.createElement('input');i.type='hidden';i.name='csrf_token';i.value=t;f.appendChild(i);}});
+var of=window.fetch;window.fetch=function(u,o){o=o||{};var m=(o.method||'GET').toUpperCase();if(m!=='GET'&&m!=='HEAD'){o.headers=new Headers(o.headers||{});o.headers.set('X-CSRF-Token',t);}return of(u,o);};})();
+</script>
 <script>
 if(localStorage.getItem('annapurna-dark')==='1'){document.documentElement.classList.add('dark');}
 document.getElementById('darkBtn')?.addEventListener('click',()=>{const d=document.documentElement.classList.toggle('dark');localStorage.setItem('annapurna-dark',d?'1':'0');});

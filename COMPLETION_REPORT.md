@@ -80,14 +80,14 @@ Core workflow (forecast → donation → safety → marketplace → request → 
 `test_app.py`: **42 passed, 0 failed** (final run 27 Nov 2026). Coverage includes: landing/health, registration guards, login + lockout path, profile-picture upload, forecast + actuals, donation + safety (eligible and spoilage), marketplace filters, NGO request (success / duplicate / over-quantity), accept → assignment, volunteer pickup → delivery, QR first-use / reuse, emergency, matching, recipes, analytics, map API, sponsor → certificate, notifications, KYC submit + admin approval, logout + protected-page block, forgot-password demo link, 404. Live smoke test: landing/login/register 200, `/health` OK.
 
 ## Demo credentials
-| Role | Email | Password |
-|---|---|---|
-| Super Admin | admin@annapurna.ai | Admin123! |
-| Kitchen Manager | kitchen@annapurna.ai | Kitchen123! |
-| Institution Admin | admin-inst@annapurna.ai | Admin123! |
-| NGO / Recipient | ngo@annapurna.ai | Ngo12345! |
-| Volunteer | volunteer@annapurna.ai | Volunteer123! |
-| Sponsor | sponsor@annapurna.ai | Sponsor123! |
+| Role | Email (local demo only) |
+|---|---|
+| Super Admin | admin@annapurna.ai |
+| Kitchen Manager | kitchen@annapurna.ai |
+| Institution Admin | admin-inst@annapurna.ai |
+| NGO / Recipient | ngo@annapurna.ai |
+| Volunteer | volunteer@annapurna.ai |
+| Sponsor | sponsor@annapurna.ai |
 
 ## Known limitations
 1. **Forecast training data is synthetic** (1,200 rows, seed 42) — labelled as demonstration data everywhere. Real deployment needs real canteen history and retraining.

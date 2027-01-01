@@ -342,14 +342,29 @@ def volunteer_location():
 @role_req(*MANAGER_ROLES, "ngo")
 def volunteer_live():
     u, db = cu(), get_db()
-    rows = db.execute("""SELECT v.*, u.name AS volunteer_name, a.id AS assignment_id
+    # AN-07: assignment/org-scoped, consent + retention checked at read time.
+    try:
+        hours = float(get_setting(db, "location_retention_hours", "24"))
+    except ValueError:
+        hours = 24
+    scope, params = "", [f"-{hours} hours"]
+    if u["role"] != "super_admin":
+        scope = """ AND (d.institution_id=? OR r.ngo_id=?
+                    OR EXISTS (SELECT 1 FROM requests rq WHERE rq.donation_id=d.id AND rq.requested_by=?))"""
+        params += [u["institution_id"], u["institution_id"], u["id"]]
+    rows = db.execute(f"""SELECT v.*, u.name AS volunteer_name, a.id AS assignment_id
         FROM volunteer_positions v JOIN users u ON u.id=v.volunteer_id
-        LEFT JOIN assignments a ON a.id=v.assignment_id
-        WHERE v.id IN (SELECT MAX(id) FROM volunteer_positions GROUP BY volunteer_id)
-        ORDER BY v.created_at DESC""").fetchall()
+        LEFT JOIN assignments a ON a.id=v.assignment_id AND a.volunteer_id=v.volunteer_id
+        LEFT JOIN donations d ON d.id=a.donation_id
+        LEFT JOIN requests r ON r.id=a.request_id
+        WHERE u.tracking_consent=1 AND v.shared_with_consent=1
+          AND v.created_at >= datetime('now', ?)
+          AND v.id IN (SELECT MAX(id) FROM volunteer_positions GROUP BY volunteer_id)
+          {scope}
+        ORDER BY v.created_at DESC""", params).fetchall()
     return render_template("v2/list.html", title="Live Volunteer Locations (latest consented position)",
                            cols=[("volunteer_name","Volunteer"),("lat","Latitude"),("lng","Longitude"),("accuracy_m","Accuracy m"),("assignment_id","Assignment"),("created_at","Updated")],
-                           rows=rows, extra="Only the latest position per volunteer is shown, only for volunteers who consented, and positions older than the retention period are deleted automatically.")
+                           rows=rows, extra="Only the latest consented, unexpired position per volunteer on an assignment linked to your organisation is shown. Positions older than the retention period are excluded at read time and deleted automatically.")
 
 
 # ---------------------------------------------------------------- secure QR + OTP
@@ -393,6 +408,11 @@ def qr_new_pro():
 @login_req
 def qr_revoke_pro(qid):
     u, db = cu(), get_db()
+    row = db.execute("SELECT * FROM secure_qr_tokens WHERE id=?", (qid,)).fetchone()
+    if not row or not (u["role"] == "super_admin" or row["user_id"] == u["id"]
+                       or (u["institution_id"] and row["institution_id"] == u["institution_id"]
+                           and u["role"] in ADMIN_ROLES)):
+        abort(404)
     with db:
         db.execute("UPDATE secure_qr_tokens SET revoked=1 WHERE id=?", (qid,))
         audit(db, u["id"], "secure_qr_revoked", f"id={qid}")
@@ -434,6 +454,13 @@ def otp_request():
             return jsonify({"ok": False, "error": "Pickup OTP needs an accepted assignment."}), 400
         if purpose == "delivery" and a["status"] != "picked_up":
             return jsonify({"ok": False, "error": "Delivery OTP needs a picked-up assignment."}), 400
+    if purpose == "beneficiary_collection":
+        req = db.execute("SELECT * FROM requests WHERE id=?", (ref_id,)).fetchone()
+        if not req or not (req["requested_by"] == u["id"] or u["role"] in ADMIN_ROLES
+                           or (u["institution_id"] and req["ngo_id"] == u["institution_id"])):
+            return jsonify({"ok": False, "error": "You cannot request an OTP for this collection."}), 403
+    if purpose == "volunteer_identity" and ref_id != u["id"]:
+        return jsonify({"ok": False, "error": "Identity OTP can only be requested for yourself."}), 403
     code = f"{secrets.randbelow(900000) + 100000:06d}"
     exp = (datetime.now() + timedelta(minutes=10)).strftime("%Y-%m-%d %H:%M:%S")
     with db:
@@ -454,10 +481,27 @@ def otp_verify():
     code = (request.form.get("code") or "").strip()
     purpose = request.form.get("purpose", "pickup")
     ref_id = int(request.form.get("ref_id") or 0)
+    # AN-06: bind verification to the counterparty/owner; cap failed attempts.
+    active = db.execute("""SELECT * FROM otp_verifications WHERE purpose=? AND ref_id=?
+                           AND used_at IS NULL AND expires_at >= datetime('now')
+                           ORDER BY id DESC LIMIT 1""", (purpose, ref_id)).fetchone()
+    if active and active["attempts"] >= 5:
+        return jsonify({"ok": False, "error": "Too many failed attempts — this code is locked. Request a new one."}), 429
+    if purpose in ("pickup", "delivery"):
+        a = db.execute("SELECT * FROM assignments WHERE id=?", (ref_id,)).fetchone()
+        if not a or a["volunteer_id"] != u["id"]:
+            return jsonify({"ok": False, "error": "Only the assigned volunteer can verify this OTP."}), 403
+    elif active and active["user_id"] != u["id"] and u["role"] not in ADMIN_ROLES:
+        return jsonify({"ok": False, "error": "You cannot verify this OTP."}), 403
     row = db.execute("SELECT * FROM otp_verifications WHERE token_hash=? AND purpose=? AND ref_id=?",
                      (_hash_token(code), purpose, ref_id)).fetchone()
     if not row:
+        if active:
+            with db:
+                db.execute("UPDATE otp_verifications SET attempts=attempts+1 WHERE id=?", (active["id"],))
         return jsonify({"ok": False, "error": "Invalid code."}), 400
+    if row["attempts"] >= 5:
+        return jsonify({"ok": False, "error": "Too many failed attempts — this code is locked. Request a new one."}), 429
     if row["used_at"]:
         return jsonify({"ok": False, "error": "This code has already been used."}), 410
     if datetime.fromisoformat(row["expires_at"]) < datetime.now():
@@ -644,6 +688,68 @@ REPORT_QUERIES = {
 }
 
 
+
+def _scoped_report_rows(db, u, kind):
+    """Return only rows the caller is entitled to export (AN-03)."""
+    role, inst, uid = u["role"], u["institution_id"], u["id"]
+    if kind in ("ngo", "volunteer"):
+        if role not in ADMIN_ROLES:
+            abort(403)
+        base, cols = REPORT_QUERIES[kind]
+        if role == "super_admin":
+            return db.execute(base).fetchall()
+        return db.execute(base.replace("ORDER BY", "AND u.institution_id=? ORDER BY"),
+                          (inst,)).fetchall()
+    if role == "beneficiary":
+        abort(403)
+    if kind == "donations":
+        q = """SELECT d.id, d.food_name, d.category, d.food_type, d.quantity, d.unit,
+                      d.status, d.safety_status, d.pickup_location, d.created_at
+               FROM donations d WHERE {w} ORDER BY d.id DESC"""
+        if role == "super_admin":
+            return db.execute(q.format(w="1=1")).fetchall()
+        if role == "volunteer":
+            return db.execute(q.format(w="EXISTS (SELECT 1 FROM assignments a WHERE a.donation_id=d.id AND a.volunteer_id=?)"), (uid,)).fetchall()
+        if role == "ngo":
+            return db.execute(q.format(w="""(d.institution_id=? OR EXISTS (SELECT 1 FROM requests r
+                WHERE r.donation_id=d.id AND (r.requested_by=? OR r.ngo_id=?)))"""),
+                (inst, uid, inst)).fetchall()
+        if role == "donor" or not inst:
+            return db.execute(q.format(w="d.created_by=?"), (uid,)).fetchall()
+        return db.execute(q.format(w="d.institution_id=?"), (inst,)).fetchall()
+    if kind == "inventory":
+        if role in ("ngo", "volunteer"):
+            abort(403)
+        base, _ = REPORT_QUERIES[kind]
+        if role == "super_admin":
+            return db.execute(base).fetchall()
+        return db.execute(base.replace("ORDER BY", "WHERE i.institution_id=? ORDER BY"), (inst,)).fetchall()
+    if kind == "waste":
+        if role in ("ngo", "volunteer"):
+            abort(403)
+        base, _ = REPORT_QUERIES[kind]
+        if role == "super_admin":
+            return db.execute(base).fetchall()
+        return db.execute(base.replace("ORDER BY", "WHERE institution_id=? ORDER BY"), (inst,)).fetchall()
+    if kind == "forecasts":
+        base, _ = REPORT_QUERIES[kind]
+        if role == "super_admin":
+            return db.execute(base).fetchall()
+        return db.execute(base.replace("ORDER BY", "WHERE user_id=? OR institution_id=? ORDER BY"),
+                          (uid, inst)).fetchall()
+    if kind == "safety":
+        q = """SELECT s.id, s.donation_id, s.status, s.notes, s.confirmed_by, s.created_at
+               FROM safety_checks s JOIN donations d ON d.id=s.donation_id
+               WHERE {w} ORDER BY s.id DESC"""
+        if role == "super_admin":
+            return db.execute(q.format(w="1=1")).fetchall()
+        if role == "volunteer":
+            return db.execute(q.format(w="EXISTS (SELECT 1 FROM assignments a WHERE a.donation_id=d.id AND a.volunteer_id=?)"), (uid,)).fetchall()
+        if role == "donor" or not inst:
+            return db.execute(q.format(w="d.created_by=?"), (uid,)).fetchall()
+        return db.execute(q.format(w="d.institution_id=?"), (inst,)).fetchall()
+    abort(404)
+
 @bp.route("/pro/reports/export/<kind>.<fmt>")
 @login_req
 def export_report(kind, fmt):
@@ -653,15 +759,16 @@ def export_report(kind, fmt):
     if u["role"] not in MANAGER_ROLES and u["role"] not in ("ngo", "volunteer", "beneficiary"):
         abort(403)
     sql, cols = REPORT_QUERIES[kind]
-    # Tenancy: non-admins only see their own organisation's donations/inventory/waste.
-    rows = db.execute(sql).fetchall()
+    # AN-03: every export is role/org/owner-scoped; contact-email exports
+    # (ngo/volunteer) are admin-only. Beneficiaries export no org data.
+    rows = _scoped_report_rows(db, u, kind)
     data = [[r[c] for c in cols] for r in rows]
     title = f"Annapurna AI — {kind.title()} Report"
     stamp = datetime.now().strftime("%Y-%m-%d %H:%M")
     if fmt == "csv":
         buf = io.StringIO()
         w = csv.writer(buf)
-        w.writerow([title, f"Generated {stamp}", f"Filters: none — full permission-scoped export"])
+        w.writerow([title, f"Generated {stamp}", "Scope: role/organisation/owner-scoped export"])
         w.writerow(cols)
         w.writerows(data)
         return Response(buf.getvalue(), mimetype="text/csv",
@@ -711,8 +818,13 @@ def export_report(kind, fmt):
 @bp.route("/pro/forecast/evaluate")
 @login_req
 def forecast_evaluate():
-    db = get_db()
-    rows = db.execute("SELECT * FROM forecasts WHERE actual_consumption IS NOT NULL ORDER BY forecast_date").fetchall()
+    u, db = cu(), get_db()
+    if u["role"] == "super_admin":
+        rows = db.execute("SELECT * FROM forecasts WHERE actual_consumption IS NOT NULL ORDER BY forecast_date").fetchall()
+    else:
+        rows = db.execute("""SELECT * FROM forecasts WHERE actual_consumption IS NOT NULL
+                             AND (user_id=? OR institution_id=?) ORDER BY forecast_date""",
+                          (u["id"], u["institution_id"])).fetchall()
     result = evaluate_forecasts([dict(r) for r in rows])
     return render_template("v2/dash.html", title="Forecast Evaluation",
                            subtitle=result.get("status", ""),
@@ -728,9 +840,14 @@ def forecast_evaluate():
 @bp.route("/pro/deliveries/<int:aid>")
 @login_req
 def delivery_timeline(aid):
-    db = get_db()
-    a = db.execute("SELECT * FROM assignments WHERE id=?", (aid,)).fetchone()
-    if not a:
+    u, db = cu(), get_db()
+    a = db.execute("""SELECT a.*, d.institution_id AS donor_inst, d.created_by AS donor_user,
+                             r.ngo_id AS ngo_inst, r.requested_by AS ngo_user
+                      FROM assignments a JOIN donations d ON d.id=a.donation_id
+                      LEFT JOIN requests r ON r.id=a.request_id WHERE a.id=?""", (aid,)).fetchone()
+    if not a or not (u["role"] == "super_admin" or a["volunteer_id"] == u["id"]
+                     or a["donor_user"] == u["id"] or a["ngo_user"] == u["id"]
+                     or (u["institution_id"] and u["institution_id"] in (a["donor_inst"], a["ngo_inst"]))):
         abort(404)
     events = db.execute("SELECT * FROM delivery_events WHERE assignment_id=? ORDER BY id", (aid,)).fetchall()
     return render_template("v2/list.html", title=f"Delivery Timeline — Assignment #{aid} (status: {a['status']})",
@@ -879,6 +996,17 @@ def rescue_donate(bid):
     if food_type not in ("veg", "non-veg", "vegan", "jain") or not packaging or not storage or not pickup_location:
         flash("Food type, packaging, storage method and pickup location are required — the safety checklist needs them.", "error")
         return redirect(url_for("pro.rescue"))
+    # AN-08: preparation time must be manager-entered, never synthesized.
+    prep_date = (request.form.get("prep_date") or "").strip()
+    prep_time = (request.form.get("prep_time") or "").strip()
+    try:
+        prep_dt = datetime.fromisoformat(f"{prep_date}T{prep_time}")
+    except ValueError:
+        flash("Enter the actual preparation date and time — it is never assumed to be now, because the safety screening depends on food age.", "error")
+        return redirect(url_for("pro.rescue"))
+    if prep_dt > datetime.now():
+        flash("Preparation time cannot be in the future.", "error")
+        return redirect(url_for("pro.rescue"))
     # Pickup deadline: 6pm on the expiry date, but never in the past and
     # never after the batch expires.
     expiry_end = datetime.fromisoformat(f"{b['expiry_date']}T18:00") if b["expiry_date"] else datetime.now() + timedelta(days=1)
@@ -893,7 +1021,7 @@ def rescue_donate(bid):
              pickup_end, contact_person, contact_phone, instructions, source_batch_id)
             VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
             (u["institution_id"], u["id"], b["item_name"], category, food_type, qty, b["item_unit"],
-             datetime.now().strftime("%Y-%m-%d"), datetime.now().strftime("%H:%M"), storage, packaging,
+             prep_date, prep_time, storage, packaging,
              (request.form.get("allergens") or "").strip(), pickup_location,
              pickup_end.strftime("%Y-%m-%dT%H:%M"), u["name"], u["phone"] or "",
              f"Rescue Before Expiry: created from inventory batch #{bid} expiring {b['expiry_date']}.", bid))
