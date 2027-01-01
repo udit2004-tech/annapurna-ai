@@ -17,7 +17,7 @@ Surplus food, safely shared. A Flask + SQLite app that forecasts canteen demand 
 The public demo has **no seeded accounts** — data resets, so do not enter real personal data; register your own account to explore. For local development only, seed demo data explicitly:
 
 ```bash
-ANNAPURNA_SEED_DEMO=1 ANNAPURNA_DEMO_PASSWORD='<choose-a-local-password>' .venv/bin/python seed.py
+ANNAPURNA_SEED_DEMO=1 ANNAPURNA_DEMO_PASSWORD='<your-demo-password>' .venv/bin/python seed.py
 ```
 
 All local demo accounts below then use the password you chose. Demo passwords are never published or hardcoded, and seeding refuses to run on production/public hosts.
@@ -45,9 +45,10 @@ All local demo accounts below then use the password you chose. Demo passwords ar
 
 ## Tests
 ```bash
-.venv/bin/python test_app.py   # 82 automated route tests — all passing
-.venv/bin/python test_pro.py   # 43 Professional Edition tests
-.venv/bin/python test_v4.py    # 41 v4 Smart Food Ecosystem tests — 166 total, all passing
+.venv/bin/python test_app.py         # 85 automated route tests — all passing
+.venv/bin/python test_pro.py         # 42 Professional Edition tests
+.venv/bin/python test_v4.py          # 44 v4 Smart Food Ecosystem tests
+.venv/bin/python test_p0_security.py # 30 P0 security tests — 201 total, all passing
 ```
 
 See `PROJECT_STRUCTURE.md` for the file/route map and `COMPLETION_REPORT.md` for the feature-by-feature report, test results and known limitations. See `TESTING_REPORT.md` for the Professional Edition (v3) verification, including the clean-extraction run.
@@ -82,7 +83,7 @@ Audit and roadmap: `V4_IMPLEMENTATION_REPORT.md`. Additive `modules_v4.py` + `te
 - **Security/DevOps**: security headers on every response, Dockerfile + docker-compose, architecture/ER diagrams in `ARCHITECTURE.md`, payments guide in `PAYMENTS_SETUP.md`.
 
 ### Acceptance criteria — honest status (30 in the brief)
-26 of 30 are implemented and tested in this build. The remaining 4 depend on external accounts/weights the user has not supplied, and are implemented as a working interface + labelled fallback + setup guide, not claimed as complete: (17) food-recognition model weights, (19) WhatsApp delivery via Twilio, push via Firebase, and Google Maps live routing/geocoding beyond the key-gated map. Everything else — including RBAC, donation workflow, safety, matching, QR/OTP, GPS, chatbot fallback, PDF/Excel/CSV, admin dashboard, audit logs and tests — is implemented and verified (166 tests, 0 failures, clean-extraction run in TESTING_REPORT.md).
+26 of 30 are implemented and tested in this build (Phase 3: 201 tests passing, up from 197 at P0). The remaining 4 depend on external accounts/weights the user has not supplied, and are implemented as a working interface + labelled fallback + setup guide, not claimed as complete: (17) food-recognition model weights, (19) WhatsApp delivery via Twilio, push via Firebase, and Google Maps live routing/geocoding beyond the key-gated map. Everything else — including RBAC, donation workflow, safety, matching, QR/OTP, GPS, chatbot fallback, PDF/Excel/CSV, admin dashboard, audit logs and tests — is implemented and verified (201 tests, 0 failures, Phase 3; clean-extraction run in TESTING_REPORT.md).
 
 ## v2 modules (Annapurna AI v2)
 
@@ -103,12 +104,6 @@ All data is stored in SQLite and every button posts to a real route; see `PHASES
 - **Logistics** (`/logistics`) — assignment status advance with received-quantity reconciliation.
 - **UI** — glassmorphism design (`static/css/glass.css`): layered forest-green → emerald gradient with warm-orange accents, frosted-glass cards/buttons/inputs/tables (backdrop blur, translucent surfaces, soft shadows), dark-mode toggle, EN/HI language switcher (`/lang/<code>`), role hub (`/hub`), compact spacing throughout.
 - **Photos** — real local photos in `static/img/` (no hotlinking): Indian thali hero (`hero-thali.jpg`), restaurant/mess (`thali-2.jpg`), chef (`chef.jpg`), hotel buffet (`buffet.jpg`), volunteers (`volunteers.jpg`), food donation (`donation.jpg`), fresh vegetables (`vegetables.jpg`), community meal (`community.jpg`). Photos: Pexels and various public web sources, used as illustrative photos.
-
-## Tests
-
-```bash
-.venv/bin/python test_app.py   # 82 automated route tests (41 original + 41 v2) — all passing
-```
 
 ## Known limitations (honest)
 
