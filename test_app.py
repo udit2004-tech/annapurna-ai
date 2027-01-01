@@ -6,6 +6,7 @@ declared working without a test exercising its route.
 import os, sys
 from datetime import datetime, timedelta
 TODAY = datetime.now().strftime("%Y-%m-%d")
+RECENT_TIME = (datetime.now() - timedelta(hours=1)).strftime("%H:%M")  # Phase 3 safety rule: food >4h old is held, so test food must be freshly prepared
 TOMORROW_END = (datetime.now() + timedelta(days=1)).strftime("%Y-%m-%dT20:00")
 os.chdir(os.path.dirname(__file__))
 os.environ.setdefault("ANNAPURNA_SEED_DEMO", "1")  # local test seeding opt-in (AN-01)
@@ -64,11 +65,16 @@ fid = sqlite3.connect(DB_PATH).execute("SELECT MAX(id) FROM forecasts").fetchone
 r = client.post(f"/forecast/{fid}/actual", data={"actual_consumption": "95"}, follow_redirects=True)
 check("actual consumption recorded", r.status_code == 200 and b"Actual consumption recorded" in r.data)
 # 5 donation + safety: unsafe path and eligible path
-r = client.post("/donations/new", data={"food_name": "Test Veg Curry", "category": "vegetables", "food_type": "veg", "quantity": "10", "prep_date": TODAY, "prep_time": "12:00", "storage_method": "Hot holding", "temperature": "65", "packaging": "Steel", "pickup_location": "Pune", "pickup_end": TOMORROW_END}, follow_redirects=True)
+r = client.post("/donations/new", data={"food_name": "Test Veg Curry", "category": "vegetables", "food_type": "veg", "quantity": "10", "prep_date": TODAY, "prep_time": RECENT_TIME, "storage_method": "Hot holding", "temperature": "65", "packaging": "Steel", "pickup_location": "Pune", "pickup_end": TOMORROW_END}, follow_redirects=True)
 check("donation created -> safety checklist", r.status_code == 200 and b"safety checklist" in r.data.lower())
 did = sqlite3.connect(DB_PATH).execute("SELECT MAX(id) FROM donations").fetchone()[0]
-r = client.post(f"/donations/{did}/safety", data={"clean_area": "on", "suitable_containers": "on", "packaging_ok": "on", "storage_method": "Hot holding", "temperature": "65", "prep_time": "12:00", "confirmed_by": "Kavita Kitchen"}, follow_redirects=True)
+r = client.post(f"/donations/{did}/safety", data={"clean_area": "on", "suitable_containers": "on", "packaging_ok": "on", "storage_method": "Hot holding", "temperature": "65", "prep_time": RECENT_TIME, "confirmed_by": "Kavita Kitchen"}, follow_redirects=True)
 check("safety screening -> eligible", r.status_code == 200 and b"Eligible for Redistribution" in r.data)
+# Phase 3 safety rule: food prepared >4h ago is held, not eligible
+r = client.post("/donations/new", data={"food_name": "Old Test", "category": "rice", "food_type": "veg", "quantity": "5", "prep_date": TODAY, "prep_time": "00:30", "storage_method": "Hot holding", "temperature": "65", "packaging": "Steel", "pickup_location": "Pune", "pickup_end": TOMORROW_END}, follow_redirects=True)
+did_old = sqlite3.connect(DB_PATH).execute("SELECT MAX(id) FROM donations").fetchone()[0]
+r = client.post(f"/donations/{did_old}/safety", data={"clean_area": "on", "suitable_containers": "on", "packaging_ok": "on", "storage_method": "Hot holding", "temperature": "65", "prep_time": "00:30", "confirmed_by": "Kavita"}, follow_redirects=True)
+check("food >4h old is held, not eligible", r.status_code == 200 and b"On Hold" in r.data)
 # spoilage path
 r = client.post("/donations/new", data={"food_name": "Spoiled Test", "category": "rice", "food_type": "veg", "quantity": "5", "prep_date": TODAY, "prep_time": "12:00", "storage_method": "Hot holding", "temperature": "65", "packaging": "Steel", "pickup_location": "Pune", "pickup_end": TOMORROW_END}, follow_redirects=True)
 did2 = sqlite3.connect(DB_PATH).execute("SELECT MAX(id) FROM donations").fetchone()[0]
@@ -135,7 +141,9 @@ check("admin approves KYC (not self-approval)", b"approved" in r.data.lower())
 r = client.post("/logout", follow_redirects=True); check("logout -> homepage", r.status_code == 200)
 r = client.get("/dashboard", follow_redirects=True); check("protected page after logout redirects to login", b"Log in" in r.data)
 r = client.post("/forgot", data={"email": "kitchen@annapurna.ai"}, follow_redirects=True)
-check("forgot password shows demo reset link, does not reveal existence", r.status_code == 200 and b"reset" in r.data.lower())
+check("forgot password shows no reset link, does not reveal existence", r.status_code == 200 and b"reset" in r.data.lower() and b"/reset/" not in r.data)
+r2 = client.post("/forgot", data={"email": "nobody@example.invalid"}, follow_redirects=True)
+check("forgot password same response for unknown email", r2.status_code == 200 and b"/reset/" not in r2.data)
 r = client.get("/nonexistent-page"); check("404 error state, not blank", r.status_code == 404 and b"does not exist" in r.data)
 
 # ================= v2 tests =================
