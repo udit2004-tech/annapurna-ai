@@ -110,7 +110,7 @@ CREATE TABLE IF NOT EXISTS donations (
     quantity REAL NOT NULL CHECK(quantity > 0),
     unit TEXT NOT NULL DEFAULT 'kg',
     portions INTEGER,
-    prep_date TEXT NOT NULL,
+    prep_date TEXT,  -- nullable (Phase 3): recurring drafts have no prep date until the manager enters it
     prep_time TEXT,
     storage_method TEXT,
     temperature REAL,
@@ -222,6 +222,7 @@ CREATE TABLE IF NOT EXISTS contributions (
     created_at TEXT DEFAULT (datetime('now'))
 );
 
+CREATE TABLE IF NOT EXISTS password_reset_tokens (id INTEGER PRIMARY KEY AUTOINCREMENT, token_hash TEXT UNIQUE, email TEXT, used INTEGER DEFAULT 0, created_at TEXT DEFAULT CURRENT_TIMESTAMP);
 CREATE TABLE IF NOT EXISTS audit_log (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id INTEGER,
@@ -541,6 +542,22 @@ def _migrate(conn):
                 "matching_w_storage": "15", "location_retention_hours": "24"}
     for k, v in defaults.items():
         conn.execute("INSERT OR IGNORE INTO settings (key, value) VALUES (?,?)", (k, v))
+    # Phase 3 migration: donations.prep_date must be nullable so recurring
+    # drafts can exist with no prep date/time until the manager enters real values.
+    _dinfo = conn.execute("PRAGMA table_info(donations)").fetchall()
+    _prep = [r for r in _dinfo if r[1] == "prep_date"]
+    if _prep and _prep[0][3]:
+        _cols = ", ".join(r[1] for r in _dinfo)
+        conn.execute("PRAGMA foreign_keys=OFF")
+        conn.execute("CREATE TABLE donations_new AS SELECT * FROM donations")
+        # rebuild with the same columns except prep_date NOT NULL -> nullable:
+        _ddl = (conn.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='donations'").fetchone()[0]
+                .replace("prep_date TEXT NOT NULL", "prep_date TEXT"))
+        conn.execute("DROP TABLE donations")
+        conn.execute(_ddl)
+        conn.execute(f"INSERT INTO donations ({_cols}) SELECT {_cols} FROM donations_new")
+        conn.execute("DROP TABLE donations_new")
+        conn.execute("PRAGMA foreign_keys=ON")
     sql = (conn.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='users'")
            .fetchone() or [None])[0] or ""
     if "restaurant_manager" not in sql:
@@ -555,13 +572,17 @@ def _migrate(conn):
             institution_id INTEGER REFERENCES institutions(id), phone TEXT, address TEXT, city TEXT,
             service_area TEXT, availability TEXT, dietary TEXT, capacity_kg REAL DEFAULT 0,
             lat REAL, lng REAL, profile_pic TEXT, failed_logins INTEGER DEFAULT 0,
-            locked_until TEXT, created_at TEXT DEFAULT (datetime('now')))""")
+            locked_until TEXT, transport_available INTEGER DEFAULT 0, storage_facilities TEXT,
+            operating_hours TEXT, tracking_consent INTEGER DEFAULT 0, whatsapp_opt_in INTEGER DEFAULT 0,
+            created_at TEXT DEFAULT (datetime('now')))""")
         conn.execute("""INSERT INTO users_new (id,name,email,password_hash,role,status,institution_id,
             phone,address,city,service_area,availability,dietary,capacity_kg,lat,lng,profile_pic,
-            failed_logins,locked_until,created_at)
+            failed_logins,locked_until,transport_available,storage_facilities,operating_hours,
+            tracking_consent,whatsapp_opt_in,created_at)
             SELECT id,name,email,password_hash,role,status,institution_id,phone,address,city,
             service_area,availability,dietary,capacity_kg,lat,lng,profile_pic,failed_logins,
-            locked_until,created_at FROM users""")
+            locked_until,transport_available,storage_facilities,operating_hours,
+            tracking_consent,whatsapp_opt_in,created_at FROM users""")
         conn.execute("DROP TABLE users")
         conn.execute("ALTER TABLE users_new RENAME TO users")
         conn.execute("PRAGMA foreign_keys=ON")
