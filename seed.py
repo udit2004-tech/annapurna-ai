@@ -1,5 +1,5 @@
 """Seed LOCAL demo data only.
-Run: ANNAPURNA_SEED_DEMO=1 ANNAPURNA_DEMO_PASSWORD='<choose-locally>' .venv/bin/python seed.py
+Run: ANNAPURNA_SEED_DEMO=1 ANNAPURNA_DEMO_PASSWORD='<your-demo-password>' .venv/bin/python seed.py
 Refuses to run without the explicit opt-in, and always refuses on
 production/public hosts (Vercel/Render/production env). Demo passwords
 are never hardcoded or published: they come from ANNAPURNA_DEMO_PASSWORD
@@ -150,4 +150,4 @@ conn.execute("INSERT INTO food_rescue_events (name, event_type, event_date, loca
              ("Demo College Fest Surplus", "college", (conn.execute("SELECT datetime('now','localtime','+3 days')").fetchone()[0]), "Future University, Bareilly", 60, "Demo Organizer", admin))
 conn.commit()
 conn.close()
-print("Seeded local demo data. Demo account emails are in README; password is the ANNAPURNA_DEMO_PASSWORD you set (or generated for this local run only):", DEMO_PASSWORD)
+print("Seeded local demo data (password not printed).")
