@@ -4,6 +4,8 @@ __pycache__/
 annapurna.db
 .env
 static/qr/*.png
+static/profile_pics/
+uploads/
 uploads/recognition/*.png
 uploads/donations/*.png
 # Binary files are not in this repo snapshot:
