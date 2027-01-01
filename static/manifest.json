@@ -1,6 +1,6 @@
 {
-  "name": "Annapurna AI Pro v4 \u2014 Smart Food Ecosystem",
-  "short_name": "Annapurna AI",
+  "name": "Annapurna — Smart Food Ecosystem",
+  "short_name": "Annapurna",
   "description": "Save Food. Share Hope. Build a Hunger-Free Future.",
   "start_url": "/",
   "scope": "/",
@@ -10,7 +10,7 @@
   "icons": [
     {
       "src": "/static/img/hero-thali.jpg",
-      "sizes": "512x512",
+      "sizes": "1400x868",
       "type": "image/jpeg",
       "purpose": "any"
     }
