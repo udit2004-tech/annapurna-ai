@@ -64,6 +64,12 @@ def csrf_token():
         session["_csrf_token"] = tok
     return tok
 
+@app.after_request
+def _security_headers(resp):
+    resp.headers.setdefault("Content-Security-Policy", "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self'; frame-ancestors 'self'")
+    resp.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+    return resp
+
 @app.before_request
 def _csrf_protect():
     if request.method in ("POST", "PUT", "PATCH", "DELETE"):
@@ -83,9 +89,14 @@ def login_required(fn):
     from functools import wraps
     @wraps(fn)
     def wrapper(*a, **kw):
-        if not current_user():
+        u = current_user()
+        if not u:
             flash("Your session has expired or you are not logged in. Please log in.", "error")
             return redirect(url_for("login", next=request.path))
+        if u["status"] != "active":
+            session.clear()
+            flash("Your account is not active. Contact support.", "error")
+            return redirect(url_for("login"))
         return fn(*a, **kw)
     return wrapper
 
@@ -222,8 +233,11 @@ def register():
                    "/kyc")
         flash("Account created. " + ("It is pending approval — please complete KYC verification next."
               if status == "pending" else "Your account is active — please complete KYC verification next."), "success")
-        session["user_id"] = uid
-        return redirect(url_for("kyc"))
+        if status == "active":
+            session.clear(); session["user_id"] = uid
+            return redirect(url_for("kyc"))
+        flash("Account created and pending approval. Log in after approval.", "success")
+        return redirect(url_for("login"))
     return render_template("register.html", role=role, errors={}, form={})
 
 
@@ -256,7 +270,7 @@ def login():
         with db:
             db.execute("UPDATE users SET failed_logins=0, locked_until=NULL WHERE id=?", (u["id"],))
             audit(db, u["id"], "login", "")
-        session["user_id"] = u["id"]
+        session.clear(); session["user_id"] = u["id"]
         return redirect(request.args.get("next") or url_for("dashboard"))
     return render_template("login.html")
 
@@ -276,13 +290,12 @@ def forgot():
     if request.method == "POST":
         email = request.form.get("email", "").strip().lower()
         u = get_db().execute("SELECT * FROM users WHERE email=?", (email,)).fetchone()
-        # Never reveal whether the account exists.
-        if u:
-            token = serializer.dumps(email, salt="pw-reset")
-            reset_link = url_for("reset_password", token=token, _external=True)
-        flash("If an account exists for that email, a reset link was generated. "
-              "Demo mode: no email is actually sent — the reset link is shown below (this is documented demo behaviour, not a pretended email).", "success")
-        return render_template("forgot.html", reset_link=reset_link)
+        # Never reveal whether the account exists, and never show a reset
+        # link: no email channel is configured, so a displayed link would
+        # let anyone who guesses an email take over that account.
+        flash("If an account exists for that email, reset instructions would be sent by email. "
+              "Email delivery is not configured in this demo — ask an administrator to reset your password.", "success")
+        return render_template("forgot.html", reset_link=None)
     return render_template("forgot.html", reset_link=None)
 
 
@@ -299,7 +312,13 @@ def reset_password(token):
             flash("Password must meet the strength rule and match its confirmation.", "error")
             return render_template("reset.html", token=token), 400
         db = get_db()
+        thash = hashlib.sha256(token.encode()).hexdigest()
+        used = db.execute("SELECT 1 FROM password_reset_tokens WHERE token_hash=? AND used=1", (thash,)).fetchone()
+        if used:
+            flash("This reset link has already been used. Request a new one.", "error")
+            return redirect(url_for("forgot"))
         with db:
+            db.execute("INSERT OR IGNORE INTO password_reset_tokens (token_hash, email, used) VALUES (?,?,1)", (thash, email))
             db.execute("UPDATE users SET password_hash=? WHERE email=?",
                        (generate_password_hash(pw), email))
         flash("Password reset. You can now log in.", "success")
@@ -373,11 +392,14 @@ def profile():
                 pic.save(os.path.join(folder, fname))
                 db.execute("UPDATE users SET profile_pic=? WHERE id=?", (f"/static/profile_pics/{fname}", u["id"]))
             if new_email and new_email != u["email"]:
+                if not check_password_hash(u["password_hash"], request.form.get("current_password", "")):
+                    flash("Enter your current password to change your email.", "error")
+                    return render_template("profile.html"), 400
                 if db.execute("SELECT 1 FROM users WHERE email=?", (new_email,)).fetchone():
                     flash("That email is already in use.", "error")
                     return render_template("profile.html"), 400
                 db.execute("UPDATE users SET email=? WHERE id=?", (new_email, u["id"]))
-                flash("Email changed — please verify the new address (demo: treated as verified on next login).", "success")
+                flash("Email changed. No verification email is sent in this demo.", "success")
             audit(db, u["id"], "profile_update", "")
         flash("Profile updated.", "success")
         return redirect(url_for("profile"))
@@ -618,7 +640,8 @@ def donation_detail(did):
     if not d:
         abort(404)
     u = current_user()
-    reqs = db.execute("SELECT r.*, u.name AS ngo_name FROM requests r JOIN users u ON u.id=r.requested_by WHERE r.donation_id=? ORDER BY r.id DESC", (did,)).fetchall()
+    can_see_requests = u["role"] == "super_admin" or d["created_by"] == u["id"] or d["institution_id"] == u["institution_id"]
+    reqs = db.execute("SELECT r.*, u.name AS ngo_name FROM requests r JOIN users u ON u.id=r.requested_by WHERE r.donation_id=? ORDER BY r.id DESC", (did,)).fetchall() if can_see_requests else []
     checks = db.execute("SELECT * FROM safety_checks WHERE donation_id=? ORDER BY id DESC", (did,)).fetchall()
     matches = []
     if u["role"] in ("institution_admin", "kitchen_manager") and d["institution_id"] == u["institution_id"]:
@@ -1008,6 +1031,9 @@ def matching(did):
 def analytics():
     db = get_db()
     f = {k: request.args.get(k, "") for k in ("from", "to", "institution", "category", "meal_type")}
+    _u = current_user()
+    if _u["role"] != "super_admin" and _u["institution_id"]:
+        f["institution"] = str(_u["institution_id"])
     def where(prefix="d"):
         conds, p = [], []
         if f["from"]:
@@ -1089,6 +1115,7 @@ def sponsor():
 
 
 @app.route("/certificate/<int:cid>")
+@login_required
 def certificate(cid):
     db = get_db()
     c = db.execute("""SELECT c.*, s.org_name, i.name AS inst_name FROM contributions c
@@ -1242,4 +1269,4 @@ except Exception as _e:  # pragma: no cover - surfaced loudly in tests
 
 
 if __name__ == "__main__":
-    app.run(host="127.0.0.1", port=5000, debug=True)
+    app.run(host="127.0.0.1", port=5000, debug=os.environ.get("ANNAPURNA_DEBUG") == "1")
