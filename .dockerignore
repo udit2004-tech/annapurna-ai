@@ -1,0 +1,14 @@
+.venv/
+venv/
+__pycache__/
+.env
+*.db
+*.sqlite3
+media/
+uploads/
+static/qr/
+static/profile_pics/
+models/
+.git/
+test_*.py
+*.pyc
