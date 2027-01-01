@@ -47,6 +47,9 @@ def evaluate_safety(donation, checklist):
     # 3. Temperature checks (FSSAI guidance, documented above).
     temp = donation.get("temperature")
     storage = (donation.get("storage_method") or "").lower()
+    if temp is None:
+        notes.append("No holding temperature recorded — needs review.")
+        return ("Needs Additional Information", "info_needed", notes)
     if temp is not None:
         try:
             temp = float(temp)
@@ -65,8 +68,8 @@ def evaluate_safety(donation, checklist):
     try:
         prep = datetime.fromisoformat(f"{donation['prep_date']}T{donation.get('prep_time') or '00:00'}")
         age_h = (datetime.now() - prep).total_seconds() / 3600
-        if age_h > 4 and "room" in storage:
-            notes.append(f"Prepared {age_h:.1f}h ago and stored at room temperature — exceeds the 4-hour guidance; needs review.")
+        if age_h > 4:
+            notes.append(f"Prepared {age_h:.1f}h ago — exceeds the 4-hour guidance; needs review.")
             return ("On Hold", "on_hold", notes)
     except Exception:
         pass  # prep time already validated as present; unparsable -> info needed
