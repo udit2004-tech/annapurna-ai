@@ -61,9 +61,14 @@ def cu():
 def login_req(fn):
     @wraps(fn)
     def w(*a, **kw):
-        if not cu():
+        u = cu()
+        if not u:
             flash("Please log in first.", "error")
             return redirect(url_for("login", next=request.path))
+        if u["status"] != "active":
+            session.clear()
+            flash("Your account is not active. Contact support.", "error")
+            return redirect(url_for("login"))
         return fn(*a, **kw)
     return w
 
@@ -400,7 +405,11 @@ def verify2(token):
 @bp.route("/qr/<int:qid>/revoke", methods=["POST"])
 @login_req
 def qr_revoke(qid):
-    db = get_db()
+    db = get_db(); u = cu()
+    row = db.execute("SELECT * FROM qr_tokens WHERE id=?", (qid,)).fetchone()
+    if not row: abort(404)
+    if u["role"] != "super_admin" and row["user_id"] != u["id"] and row["institution_id"] != u["institution_id"]:
+        abort(404)
     with db:
         db.execute("UPDATE qr_tokens SET revoked=1 WHERE id=?", (qid,))
     flash("QR token revoked.", "success")
@@ -1488,6 +1497,9 @@ def logistics_advance(aid):
     db = get_db()
     a = db.execute("SELECT * FROM assignments WHERE id=?", (aid,)).fetchone()
     if not a:
+        abort(404)
+    d = db.execute("SELECT institution_id FROM donations WHERE id=?", (a["donation_id"],)).fetchone() if a["donation_id"] else None
+    if u["role"] != "super_admin" and a["volunteer_id"] != u["id"] and (not d or d["institution_id"] != u["institution_id"]):
         abort(404)
     nxt = _f(request.form, "status")
     allowed = {"assigned": ["accepted"], "accepted": ["picked_up"], "picked_up": ["delivered", "failed"], "delivered": [], "failed": []}
