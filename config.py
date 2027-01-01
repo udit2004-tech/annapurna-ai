@@ -7,10 +7,10 @@ optional service unconfigured; each such service has a labelled fallback.
 import os
 import secrets as _secrets
 
-_KNOWN_DEFAULTS = {"dev-only-change-me-annapurna", "change-me", "secret"}
+_KNOWN_DEFAULTS = {"dev-only-change-me-annapurna", "change-me", "secret", "change-me-to-a-long-random-value"}
 
 def _is_production():
-    return bool(os.environ.get("VERCEL") or os.environ.get("RENDER")
+    return bool(os.environ.get("VERCEL") or os.environ.get("RENDER") or os.environ.get("PYTHONANYWHERE_DOMAIN")
                 or os.environ.get("ANNAPURNA_ENV", "").lower() == "production"
                 or os.environ.get("FLASK_ENV", "").lower() == "production")
 
