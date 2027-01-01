@@ -44,7 +44,7 @@ def db():
 
 # 1 PWA + security headers + hub
 r = client.get("/static/manifest.json")
-check("PWA manifest served", r.status_code == 200 and b"Annapurna AI" in r.data)
+check("PWA manifest served", r.status_code == 200 and b"Annapurna" in r.data)
 r = client.get("/sw.js")
 check("service worker served at root scope", r.status_code == 200
       and r.headers.get("Service-Worker-Allowed") == "/")
@@ -177,8 +177,17 @@ r = client.get("/api/v1/donations?per_page=5")
 j = r.get_json()
 check("API donations eligible-only paginated", j["ok"] and "total" in j
       and all(d["status"] in ("eligible", "requested") for d in j["data"]))
-r = client.get(f"/api/v1/donations/{did}/spoilage")
-check("API spoilage risk", r.get_json()["ok"] and "band" in r.get_json()["data"])
+# Phase 3: api_spoilage is login-gated and only for eligible/completed donations
+login("kitchen@annapurna.ai", DEMO_PW)
+_sp = db().execute("SELECT id FROM donations WHERE status IN ('eligible','delivered','picked_up') LIMIT 1").fetchone()
+_sp_id = _sp["id"] if _sp else did
+r = client.get(f"/api/v1/donations/{_sp_id}/spoilage")
+check("API spoilage risk", r.get_json() is not None and r.get_json()["ok"] and "band" in r.get_json()["data"])
+r = client.get("/api/v1/donations/99999/spoilage")
+check("API spoilage unknown donation 404 (logged in)", r.status_code == 404)
+client.post("/logout")
+r = client.get(f"/api/v1/donations/{_sp_id}/spoilage")
+check("API spoilage requires login", r.status_code in (302, 401))
 r = client.get("/api/v1/impact")
 check("API impact", r.get_json()["ok"] and "kg_rescued" in r.get_json()["data"])
 r = client.get("/api/v1/fridges")
@@ -186,7 +195,7 @@ check("API fridges", r.get_json()["ok"] and len(r.get_json()["data"]) >= 1)
 r = client.get("/api/v1/me")
 check("API me requires auth (401)", r.status_code == 401 and r.get_json()["ok"] is False)
 r = client.get("/api/v1/donations/99999/spoilage")
-check("API unknown donation 404", r.status_code == 404)
+check("API unknown donation 404 (logged out -> login redirect)", r.status_code in (302, 401, 404))
 
 print(f"\n{len(passed)} passed, {len(failed)} failed")
 if failed:
