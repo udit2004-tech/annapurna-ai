@@ -72,11 +72,17 @@ def spoilage_risk(d, now=None):
     the lowest band is 'lower risk — still requires safety screening'."""
     now = now or datetime.now()
     score, reasons = 0, []
-    try:
-        prep = datetime.fromisoformat(f"{d['prep_date']}T{d['prep_time'] or '12:00'}")
-        age_h = (now - prep).total_seconds() / 3600
-    except (ValueError, TypeError):
+    d = dict(d)  # sqlite3.Row has no .get(); Phase 3 fix
+    if not d.get("prep_date") or not d.get("prep_time"):
         age_h = None
+        score += 20; reasons.append("preparation time unknown — age cannot be verified")
+    else:
+        try:
+            prep = datetime.fromisoformat(f"{d['prep_date']}T{d['prep_time']}")
+            age_h = (now - prep).total_seconds() / 3600
+        except (ValueError, TypeError):
+            age_h = None
+            score += 20; reasons.append("preparation time unknown — age cannot be verified")
     if age_h is not None:
         if age_h > 24:
             score += 40; reasons.append(f"prepared {age_h:.0f}h ago")
@@ -130,7 +136,10 @@ def donation_temperature(did):
     if temp is None or temp < -30 or temp > 100:
         flash("Enter a valid temperature between -30 and 100 °C.", "error")
         return redirect(url_for("v4.spoilage"))
-    if not db.execute("SELECT id FROM donations WHERE id=?", (did,)).fetchone():
+    _d = db.execute("SELECT institution_id FROM donations WHERE id=?", (did,)).fetchone()
+    if not _d:
+        abort(404)
+    if u["role"] != "super_admin" and _d["institution_id"] != u["institution_id"]:
         abort(404)
     with db:
         db.execute("INSERT INTO donation_temp_logs (donation_id, temperature, recorded_by) VALUES (?,?,?)",
@@ -631,14 +640,14 @@ def recurring_generate(rid):
              contact_person, contact_phone, instructions)
             VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
             (u["institution_id"], u["id"], r["food_name"], r["category"], r["food_type"],
-             r["quantity"], r["unit"], datetime.now().strftime("%Y-%m-%d"),
-             datetime.now().strftime("%H:%M"), r["storage_method"] or "", r["packaging"] or "",
+             r["quantity"], r["unit"], None,
+             None, r["storage_method"] or "", r["packaging"] or "",
              r["pickup_location"], pickup_end, u["name"], u["phone"] or "",
              f"Generated from recurring donation #{rid} ({r['frequency']})."))
         did = cur.lastrowid
         db.execute("UPDATE recurring_donations SET last_generated=datetime('now') WHERE id=?", (rid,))
         audit(db, u["id"], "recurring_donation_generate", f"recurring={rid} donation={did}")
-    flash("Donation draft generated as Pending Safety Review — complete the safety checklist.", "success")
+    flash("Donation draft generated as Pending Safety Review — enter the real preparation date/time in the safety checklist; none was assumed.", "success")
     return redirect(url_for("donation_safety", did=did))
 
 
@@ -805,10 +814,13 @@ def api_donations():
 
 
 @bp.route("/api/v1/donations/<int:did>/spoilage")
+@login_req
 def api_spoilage(did):
     d = get_db().execute("SELECT * FROM donations WHERE id=?", (did,)).fetchone()
     if not d:
         return _api_err("donation not found", 404)
+    if d["status"] not in ("eligible", "delivered", "picked_up"):
+        return _api_err("spoilage risk is only available for eligible or completed donations", 404)
     return _api_ok({"donation_id": did, **spoilage_risk(d)})
 
 
