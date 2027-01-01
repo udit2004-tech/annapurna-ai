@@ -9,15 +9,14 @@ Feature order (must match training exactly):
     [expected_consumers, day_of_week, meal_code, category_code,
      historical_consumption, weather_temp]
 No fabricated confidence percentage is ever shown.
+Retrain-only: no pickle load/dump (AN-14, Phase 3).
 """
-import pickle
-from pathlib import Path
 
 import numpy as np
 
-MODEL_PATH = Path(__file__).parent / "models" / "forecast_model.pkl"
-META_PATH = Path(__file__).parent / "models" / "forecast_meta.pkl"
-
+# AN-14 (Phase 3): no pickle anywhere. The model is retrained deterministically
+# in memory from the synthetic history (seed 42) on every load; nothing is
+# deserialised from disk, so a tampered .pkl can never execute code.
 MEALS = {"breakfast": 0, "lunch": 1, "dinner": 2, "snacks": 3}
 CATEGORIES = {"rice": 0, "dal": 1, "vegetables": 2, "bread": 3, "dairy": 4, "mixed": 5}
 
@@ -42,15 +41,16 @@ def _synthetic_history(n=1200, seed=42):
 
 
 def train_and_save():
-    """Train on the synthetic history and save model + metadata."""
+    """Train on the synthetic history and return model + metadata.
+
+    Retrain-only (AN-14): no pickle dump/load. Deterministic (seed 42),
+    so every retrain produces the same model.
+    """
     from sklearn.ensemble import RandomForestRegressor
 
     X, y = _synthetic_history()
     model = RandomForestRegressor(n_estimators=120, random_state=42, n_jobs=-1)
     model.fit(X, y)
-    MODEL_PATH.parent.mkdir(parents=True, exist_ok=True)
-    with open(MODEL_PATH, "wb") as f:
-        pickle.dump(model, f)
     meta = {
         "model_type": "RandomForestRegressor (n_estimators=120)",
         "training_dataset": "Synthetic demonstration history, 1200 rows, seed 42 — NOT real canteen data",
@@ -58,19 +58,12 @@ def train_and_save():
         "target": "demand in kg",
         "assumption_kg_per_person": 0.45,
     }
-    with open(META_PATH, "wb") as f:
-        pickle.dump(meta, f)
     return model, meta
 
 
 def load_model():
-    if not MODEL_PATH.exists():
-        return train_and_save()
-    with open(MODEL_PATH, "rb") as f:
-        model = pickle.load(f)
-    with open(META_PATH, "rb") as f:
-        meta = pickle.load(f)
-    return model, meta
+    """Retrain deterministically in memory; never load a pickle file."""
+    return train_and_save()
 
 
 def encode_features(expected_consumers, day_of_week, meal_type, category,
