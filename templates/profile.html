@@ -7,10 +7,11 @@
 <label class="block">Profile picture (PNG/JPG)<input type="file" name="profile_pic" accept=".png,.jpg,.jpeg" class="w-full border rounded px-3 py-2"></label>
 <label class="block">Name<input name="name" required value="{{ user.name }}" class="w-full border rounded px-3 py-2"></label>
 <label class="block">Email<input name="email" type="email" required value="{{ user.email }}" class="w-full border rounded px-3 py-2"></label>
+<label class="block">Current password (required to change email)<input name="current_password" type="password" class="w-full border rounded px-3 py-2"></label>
 <label class="block">Phone<input name="phone" value="{{ user.phone or '' }}" class="w-full border rounded px-3 py-2"></label>
 <label class="block">Address<input name="address" value="{{ user.address or '' }}" class="w-full border rounded px-3 py-2"></label>
 <label class="block">City<input name="city" value="{{ user.city or '' }}" class="w-full border rounded px-3 py-2"></label>
-<p class="text-xs text-stone-500">Role ({{ ROLE_LABELS[user.role] }}) and institution permissions cannot be changed here. Changing email triggers re-verification.</p>
+<p class="text-xs text-stone-500">Role ({{ ROLE_LABELS[user.role] }}) and institution permissions cannot be changed here. Changing email requires your current password. No verification email is sent in this demo.</p>
 <button type="submit" class="bg-emerald-700 text-white px-4 py-2 rounded">Save profile</button></form>
 <div class="space-y-4">
 <form method="post" action="/profile/password" class="bg-white p-6 rounded shadow space-y-3">
