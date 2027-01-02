@@ -5,6 +5,7 @@ write to SQLite and flash a real result. No demo/fake buttons.
 Self-contained helpers (no import of app.py) to avoid circular imports.
 """
 import csv
+import hashlib
 import io
 import os
 import secrets
@@ -144,16 +145,46 @@ def stock_of(db, item_id):
     return b + t
 
 
+def _hash_token(token):
+    # SHA-256 of the token only (same as modules_pro._hash_token). No salt:
+    # the token is 192 bits of randomness, so a salt would add nothing and
+    # would force a full-table scan on every verification (cf. 6-digit OTP
+    # codes, which DO need a salt). A DB read therefore never exposes a
+    # usable token.
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+def _find_qr_token(db, token):
+    """Look up a v2 QR token by its presented value.
+
+    Returns (row, table) where table is 'secure' or 'legacy'. New tokens
+    live in secure_qr_tokens (hash only); pre-fix tokens in qr_tokens
+    (plaintext) stay valid until they expire (max 1 day) and are then dead.
+    """
+    row = db.execute("SELECT * FROM secure_qr_tokens WHERE token_hash=?",
+                     (_hash_token(token),)).fetchone()
+    if row:
+        return row, "secure"
+    row = db.execute("SELECT * FROM qr_tokens WHERE token=?", (token,)).fetchone()
+    if row:
+        return row, "legacy"
+    return None, None
+
+
 def make_qr(db, kind, ref_id, user_id, institution_id, days=1):
+    # P6-S-31: store ONLY the hash. The plaintext token is returned to the
+    # caller (shown once, encoded in the QR image) and never written to disk
+    # except inside the QR PNG filename-free path v2-<id>.png.
     token = secrets.token_urlsafe(24)
     exp = (datetime.now() + timedelta(days=days)).strftime("%Y-%m-%d %H:%M:%S")
-    cur = db.execute("INSERT INTO qr_tokens (token, kind, ref_id, user_id, institution_id, expires_at) "
-                     "VALUES (?,?,?,?,?,?)", (token, kind, ref_id, user_id, institution_id, exp))
+    cur = db.execute("INSERT INTO secure_qr_tokens (token_hash, kind, ref_id, user_id, institution_id, expires_at) "
+                     "VALUES (?,?,?,?,?,?)", (_hash_token(token), kind, ref_id, user_id, institution_id, exp))
+    qid = cur.lastrowid
     qrdir = os.path.join(os.path.dirname(__file__), "static", "qr")
     os.makedirs(qrdir, exist_ok=True)
     img = qrcode.make(request.host_url.rstrip("/") + "/verify2/" + token)
-    img.save(os.path.join(qrdir, token + ".png"))
-    return cur.lastrowid, token
+    img.save(os.path.join(qrdir, f"v2-{qid}.png"))
+    return qid, token
 
 
 def render_list(title, cols, rows, create_url=None, create_label=None, detail_prefix=None, extra=""):
@@ -364,6 +395,9 @@ def qr_new():
             return redirect(url_for("v2.qr_new"))
         with db:
             qid, token = make_qr(db, kind, ref or None, u["id"], u["institution_id"])
+        # One-time display: the token is shown once here, then only its
+        # hash exists. Kept in the signed server session, not in the DB.
+        session[f"qr_token_{qid}"] = token
         flash("QR token created.", "success")
         return redirect(url_for("v2.qr_show", qid=qid))
     return render_form("Create QR Token",
@@ -377,18 +411,29 @@ def qr_new():
 def qr_show(qid):
     u = cu()
     db = get_db()
-    row = db.execute("SELECT * FROM qr_tokens WHERE id=?", (qid,)).fetchone()
+    row = db.execute("SELECT * FROM secure_qr_tokens WHERE id=?", (qid,)).fetchone()
+    table = "secure"
+    if not row:
+        row = db.execute("SELECT * FROM qr_tokens WHERE id=?", (qid,)).fetchone()
+        table = "legacy"
     if not row:
         abort(404)
     if u["role"] != "super_admin" and row["institution_id"] not in (None, u["institution_id"]) and row["user_id"] != u["id"]:
         abort(404)
-    return render_template("v2/qr.html", row=row)
+    # Plaintext token is available only once, right after creation (session),
+    # or for pre-fix legacy rows. Otherwise the page shows status + QR image.
+    token = session.pop(f"qr_token_{qid}", None) if table == "secure" else row["token"]
+    qr_path = f"/static/qr/v2-{qid}.png" if table == "secure" else f"/static/qr/{row['token']}.png"
+    return render_template("v2/qr.html", row=row, token=token, qr_path=qr_path)
 
 
-@bp.route("/verify2/<token>")
+@bp.route("/verify2/<token>", methods=["GET", "POST"])
 def verify2(token):
+    # P6-S-31: GET must never burn a one-time token (link prefetchers,
+    # crawlers and chat previews all issue GETs). GET shows a confirm page;
+    # only the POST — protected by the app-wide CSRF check — records the use.
     db = get_db()
-    row = db.execute("SELECT * FROM qr_tokens WHERE token=?", (token,)).fetchone()
+    row, table = _find_qr_token(db, token)
     if not row:
         abort(404)
     now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
@@ -396,8 +441,15 @@ def verify2(token):
         return render_template("v2/verify2.html", ok=False, msg="This QR code has already been used or revoked.", row=row), 410
     if row["expires_at"] and row["expires_at"] < now:
         return render_template("v2/verify2.html", ok=False, msg="This QR code has expired.", row=row), 410
+    if request.method != "POST":
+        return render_template("v2/verify2.html", ok=None,
+                               msg="This QR code is valid and unused. Press Confirm to record its one-time use.",
+                               row=row, confirm=True, token=token)
     with db:
-        db.execute("UPDATE qr_tokens SET used_at=? WHERE id=?", (now, row["id"]))
+        if table == "secure":
+            db.execute("UPDATE secure_qr_tokens SET used_at=? WHERE id=?", (now, row["id"]))
+        else:
+            db.execute("UPDATE qr_tokens SET used_at=? WHERE id=?", (now, row["id"]))
         audit(db, row["user_id"], "qr_verify", f"token={row['id']} kind={row['kind']} ref={row['ref_id']}")
     return render_template("v2/verify2.html", ok=True, msg="Verified — first use recorded.", row=row)
 
@@ -406,12 +458,19 @@ def verify2(token):
 @login_req
 def qr_revoke(qid):
     db = get_db(); u = cu()
-    row = db.execute("SELECT * FROM qr_tokens WHERE id=?", (qid,)).fetchone()
+    row = db.execute("SELECT * FROM secure_qr_tokens WHERE id=?", (qid,)).fetchone()
+    table = "secure"
+    if not row:
+        row = db.execute("SELECT * FROM qr_tokens WHERE id=?", (qid,)).fetchone()
+        table = "legacy"
     if not row: abort(404)
     if u["role"] != "super_admin" and row["user_id"] != u["id"] and row["institution_id"] != u["institution_id"]:
         abort(404)
     with db:
-        db.execute("UPDATE qr_tokens SET revoked=1 WHERE id=?", (qid,))
+        if table == "secure":
+            db.execute("UPDATE secure_qr_tokens SET revoked=1 WHERE id=?", (qid,))
+        else:
+            db.execute("UPDATE qr_tokens SET revoked=1 WHERE id=?", (qid,))
     flash("QR token revoked.", "success")
     return redirect(url_for("v2.qr_show", qid=qid))
 
@@ -637,12 +696,18 @@ def mess_pass(bid):
         abort(404)
     if u["role"] != "super_admin" and bk["institution_id"] != u["institution_id"]:
         abort(404)
-    tok = db.execute("SELECT * FROM qr_tokens WHERE kind='meal_pass' AND ref_id=? ORDER BY id DESC LIMIT 1", (bid,)).fetchone()
+    tok = db.execute("SELECT * FROM secure_qr_tokens WHERE kind='meal_pass' AND ref_id=? ORDER BY id DESC LIMIT 1", (bid,)).fetchone()
+    token = None
     if not tok:
         with db:
             qid, token = make_qr(db, "meal_pass", bid, u["id"], bk["institution_id"])
-        tok = db.execute("SELECT * FROM qr_tokens WHERE id=?", (qid,)).fetchone()
-    return render_template("v2/pass.html", booking=bk, token=tok)
+        tok = db.execute("SELECT * FROM secure_qr_tokens WHERE id=?", (qid,)).fetchone()
+        qr_path = f"/static/qr/v2-{qid}.png"
+    else:
+        # A token created earlier: its plaintext is gone by design (hash
+        # only). The QR image still scans; the verify link is not re-shown.
+        qr_path = f"/static/qr/v2-{tok['id']}.png"
+    return render_template("v2/pass.html", booking=bk, token=token, qr_path=qr_path, tok=tok)
 
 
 @bp.route("/mess/booking/<int:bid>/status", methods=["POST"])
@@ -1482,11 +1547,25 @@ def report_csv(name):
 @bp.route("/logistics")
 @login_req
 def logistics():
+    # P6-S-21: was global — any logged-in user saw every organisation's
+    # assignments/distributions. Now scoped like the reports export:
+    # super_admin sees all; everyone else sees only their own
+    # organisation's rows (plus assignments where they are the volunteer,
+    # matching logistics_advance, so institution-less volunteers still see
+    # their own pickups).
     u = cu()
     db = get_db()
-    assigns = db.execute("""SELECT a.*, d.food_name, d.quantity AS expected_qty FROM assignments a
-        LEFT JOIN donations d ON d.id=a.donation_id ORDER BY a.id DESC LIMIT 30""").fetchall()
-    dists = db.execute("SELECT * FROM distributions ORDER BY id DESC LIMIT 20").fetchall()
+    if u["role"] == "super_admin":
+        assigns = db.execute("""SELECT a.*, d.food_name, d.quantity AS expected_qty FROM assignments a
+            LEFT JOIN donations d ON d.id=a.donation_id ORDER BY a.id DESC LIMIT 30""").fetchall()
+        dists = db.execute("SELECT * FROM distributions ORDER BY id DESC LIMIT 20").fetchall()
+    else:
+        assigns = db.execute("""SELECT a.*, d.food_name, d.quantity AS expected_qty FROM assignments a
+            LEFT JOIN donations d ON d.id=a.donation_id
+            WHERE d.institution_id=? OR a.volunteer_id=? ORDER BY a.id DESC LIMIT 30""",
+            (u["institution_id"], u["id"])).fetchall()
+        w, p = scope_where(u)
+        dists = db.execute(f"SELECT * FROM distributions {w} ORDER BY id DESC LIMIT 20", p).fetchall()
     return render_template("v2/logistics.html", assignments=assigns, distributions=dists)
 
 
