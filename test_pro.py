@@ -98,6 +98,18 @@ r = client.post("/pro/qr/new", data={"kind": "donation_pickup", "ref_id": str(di
 check("secure QR created", r.status_code == 200 and b"Secure QR" in r.data)
 row = db().execute("SELECT token_hash FROM secure_qr_tokens ORDER BY id DESC LIMIT 1").fetchone()
 check("QR token stored as hash, not plain text", row is not None and len(row["token_hash"]) == 64)
+# P6-S-31: /pro/verify GET must not burn; POST burns once.
+_m = _re.search(rb"Verification URL token: <code>([^<]+)</code>", r.data)
+_ptok = _m.group(1).decode() if _m else ""
+check("pro QR token shown once at creation", bool(_ptok))
+r = client.get(f"/pro/verify/{_ptok}")
+check("pro QR GET verify shows confirm, does not burn", r.status_code == 200 and b"Confirm" in r.data)
+check("pro QR still unused after GET verify",
+      db().execute("SELECT used_at IS NULL FROM secure_qr_tokens ORDER BY id DESC LIMIT 1").fetchone()[0] == 1)
+r = client.post(f"/pro/verify/{_ptok}")
+check("pro QR POST verify first use", r.status_code == 200 and b"Verified" in r.data)
+r = client.post(f"/pro/verify/{_ptok}")
+check("pro QR POST verify second use 410", r.status_code == 410)
 
 # 8 OTP: request + verify advances pickup; reuse rejected; wrong code rejected
 # Build an accepted assignment via the existing flow is covered in test_app;
