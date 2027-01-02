@@ -425,8 +425,10 @@ def qr_revoke_pro(qid):
     return redirect(url_for("pro.qr_new_pro"))
 
 
-@bp.route("/pro/verify/<token>")
+@bp.route("/pro/verify/<token>", methods=["GET", "POST"])
 def verify_pro(token):
+    # P6-S-31 (same GET-burn flaw as the v2/legacy routes): GET shows a
+    # confirm page; only the CSRF-protected POST records the one-time use.
     db = get_db()
     row = db.execute("SELECT * FROM secure_qr_tokens WHERE token_hash=?", (_hash_token(token),)).fetchone()
     if not row:
@@ -437,6 +439,9 @@ def verify_pro(token):
         return render_template("verify.html", ok=False, message="This QR code has already been used (one-time token)."), 410
     if row["expires_at"] and datetime.fromisoformat(row["expires_at"]) < datetime.now():
         return render_template("verify.html", ok=False, message="This QR code has expired."), 410
+    if request.method != "POST":
+        return render_template("verify.html", ok=None, confirm=True, token=token,
+                               message="This QR code is valid and unused. Press Confirm to record its one-time use.")
     with db:
         db.execute("UPDATE secure_qr_tokens SET used_at=? WHERE id=?", (datetime.now().isoformat(), row["id"]))
         audit(db, cu()["id"] if cu() else None, "secure_qr_verified", f"id={row['id']} kind={row['kind']}")
