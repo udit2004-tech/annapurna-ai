@@ -3,6 +3,7 @@ Uses Flask's test client against a fresh seeded DB. Each check prints
 PASS/FAIL and the script exits non-zero if any fail. No button is
 declared working without a test exercising its route.
 """
+import hashlib
 import os, sys
 from datetime import datetime, timedelta
 TODAY = datetime.now().strftime("%Y-%m-%d")
@@ -109,9 +110,13 @@ check("delivery needs qty + recipient confirmation, then completes", b"Delivery 
 # QR: one-time token
 login("volunteer@annapurna.ai", DEMO_PW)
 r = client.get(f"/tasks/{aid}/qr"); check("QR page renders", r.status_code == 200)
-token = sqlite3.connect(DB_PATH).execute("SELECT qr_token FROM assignments WHERE id=?", (aid,)).fetchone()[0]
-r = client.get(f"/verify/{token}"); check("QR verify first use succeeds", r.status_code == 200 and b"Verified" in r.data)
-r = client.get(f"/verify/{token}"); check("QR verify second use rejected (one-time)", r.status_code == 410)
+# P6-S-31: the assignment token is stored only as a SHA-256 hash — the
+# stored value is 64 hex chars and is NOT a usable verify token.
+stored = sqlite3.connect(DB_PATH).execute("SELECT qr_token FROM assignments WHERE id=?", (aid,)).fetchone()[0]
+check("assignment QR token stored as hash only", len(stored) == 64 and all(c in "0123456789abcdef" for c in stored))
+r = client.get(f"/verify/{stored}"); check("stored hash is not itself a valid token", r.status_code == 404)
+# Full GET-confirm / POST-burn flow for the legacy route is covered by the
+# dedicated P6-S-31 checks later in this file.
 # 8 emergency, matching, recipes, analytics, map, sponsor, notifications
 login("kitchen@annapurna.ai", DEMO_PW)
 r = client.post("/emergency", data={"name": "Wedding Hall Surplus", "event_date": "2026-11-28T18:00", "food_items": "Rice, Dal", "quantity": "50", "pickup_location": "Pune", "contact": "Kavita", "urgency": "high"}, follow_redirects=True)
@@ -198,9 +203,19 @@ login("kitchen@annapurna.ai", DEMO_PW)
 stud = db1("SELECT id FROM students WHERE name='Demo Student'")
 r = client.post("/mess/book", data={"student_id": str(stud), "meal_date": "2026-11-29", "meal": "dinner"}, follow_redirects=True)
 check("v2 meal booking -> meal pass", r.status_code == 200 and b"Meal Pass" in r.data)
-tok = db1("SELECT token FROM qr_tokens WHERE kind='meal_pass' ORDER BY id DESC LIMIT 1")
-r = client.get(f"/verify2/{tok}"); check("v2 QR verify first use", r.status_code == 200 and b"Verified" in r.data)
-r = client.get(f"/verify2/{tok}"); check("v2 QR verify second use 410", r.status_code == 410)
+# P6-S-31: token is shown once on the meal-pass page; extract it there.
+_m = _re.search(rb"/verify2/([A-Za-z0-9_\-]+)", r.data)
+tok = _m.group(1).decode() if _m else ""
+check("v2 QR token shown once on meal pass", bool(tok))
+check("v2 QR token stored as hash only, never plaintext",
+      db1("SELECT COUNT(*) FROM qr_tokens WHERE kind='meal_pass'") == 0
+      and db1("SELECT token_hash FROM secure_qr_tokens WHERE kind='meal_pass' ORDER BY id DESC LIMIT 1") == hashlib.sha256(tok.encode()).hexdigest())
+r = client.get(f"/verify2/{tok}"); check("v2 QR GET verify shows confirm, does not burn", r.status_code == 200 and b"Confirm" in r.data)
+check("v2 QR still unused after GET verify",
+      db1("SELECT used_at IS NULL FROM secure_qr_tokens WHERE kind='meal_pass' ORDER BY id DESC LIMIT 1") == 1)
+r = client.post(f"/verify2/{tok}"); check("v2 QR POST verify first use", r.status_code == 200 and b"Verified" in r.data)
+r = client.post(f"/verify2/{tok}"); check("v2 QR POST verify second use 410", r.status_code == 410)
+r = client.get("/verify2/doesnotexist123"); check("v2 QR verify unknown token 404", r.status_code == 404)
 # inventory: consume + low-stock / expiring visible
 login("restaurant@annapurna.ai", DEMO_PW)
 rice = db1("SELECT id FROM inventory_items WHERE name='Rice'")
@@ -237,6 +252,31 @@ check("v2 complaint resolve", r.status_code == 200 and b"resolved" in r.data.low
 # CSV export + role guard + AI + logistics + NGO
 r = client.get("/reports/donations.csv"); check("v2 CSV export with header row", r.status_code == 200 and b"food_name" in r.data)
 r = client.get("/reports"); check("v2 reports page", r.status_code == 200 and b"Reports" in r.data)
+# P6-S-21: cross-org logistics scoping. Fixture: a donation + assignment
+# owned by org i1 (kitchen) and a distribution owned by i1; the seeded
+# distribution is owned by org i2 (ngo). Volunteer is assigned to the i1
+# assignment, so they see it; the i2 NGO must not.
+_fx = sqlite3.connect(DB_PATH)
+_fx.execute("INSERT INTO donations (institution_id, created_by, food_name, category, food_type, quantity, unit, portions, prep_date, prep_time, storage_method, temperature, packaging, allergens, pickup_location, pickup_end, contact_person, status, safety_status) VALUES (1, 2, 'CrossOrg Biryani', 'rice', 'veg', 10, 'kg', 20, date('now','localtime'), '12:00', 'Hot holding', 65, 'Steel containers', 'None', 'Shree Canteen, Pune', datetime('now','localtime','+4 hours'), 'Kavita Kitchen', 'eligible', 'Eligible for Redistribution')")
+_fx.execute("INSERT INTO assignments (donation_id, status, volunteer_id) VALUES ((SELECT MAX(id) FROM donations), 'assigned', (SELECT id FROM users WHERE email='volunteer@annapurna.ai'))")
+_fx.execute("INSERT INTO distributions (institution_id, location, dist_date, capacity, distributed_qty, status) VALUES (1, 'CrossOrg Hall', date('now','localtime'), 50, 0, 'scheduled')")
+_fx.commit(); _fx.close()
+login("ngo@annapurna.ai", DEMO_PW)
+r = client.get("/logistics")
+check("P6-S-21 logistics: other org sees own distribution only",
+      r.status_code == 200 and b"Shivaji Nagar" in r.data and b"CrossOrg Hall" not in r.data and b"CrossOrg Biryani" not in r.data)
+login("kitchen@annapurna.ai", DEMO_PW)
+r = client.get("/logistics")
+check("P6-S-21 logistics: own org sees its assignment + distribution",
+      r.status_code == 200 and b"CrossOrg Biryani" in r.data and b"CrossOrg Hall" in r.data)
+login("volunteer@annapurna.ai", DEMO_PW)
+r = client.get("/logistics")
+check("P6-S-21 logistics: assigned volunteer sees their own pickup",
+      r.status_code == 200 and b"CrossOrg Biryani" in r.data)
+login("admin@annapurna.ai", DEMO_PW)
+r = client.get("/logistics")
+check("P6-S-21 logistics: super admin still sees all orgs",
+      r.status_code == 200 and b"CrossOrg Biryani" in r.data and b"Shivaji Nagar" in r.data)
 login("volunteer@annapurna.ai", DEMO_PW)
 r = client.get("/admin/platform"); check("v2 role guard: volunteer blocked from platform admin", r.status_code == 403)
 r = client.get("/logistics"); check("v2 logistics renders", r.status_code == 200 and b"Logistics" in r.data)
@@ -248,6 +288,18 @@ r = client.get("/ngo"); check("v2 NGO dashboard renders", r.status_code == 200 a
 r = client.get("/beneficiary/dashboard"); check("v2 beneficiary dashboard (non-beneficiary role sees page)", r.status_code in (200, 403))
 login("beneficiary@annapurna.ai", DEMO_PW)
 r = client.get("/beneficiary/dashboard"); check("v2 beneficiary dashboard 200", r.status_code == 200 and b"Beneficiary Dashboard" in r.data)
+# P6-S-31 legacy assignment QR: hash-only lookup, GET confirms, POST burns.
+import hashlib as _hl
+_ltok = "p6legacy-" + "x" * 40
+_fx = sqlite3.connect(DB_PATH)
+_fx.execute("INSERT INTO assignments (donation_id, status, qr_token, qr_expires) VALUES ((SELECT MAX(id) FROM donations WHERE food_name='Rice'), 'assigned', ?, datetime('now','localtime','+2 days'))", (_hl.sha256(_ltok.encode()).hexdigest(),))
+_fx.commit(); _fx.close()
+r = client.get(f"/verify/{_ltok}"); check("legacy QR GET verify shows confirm, does not burn", r.status_code == 200 and b"Confirm" in r.data)
+check("legacy QR still unused after GET verify",
+      db1("SELECT qr_used FROM assignments WHERE qr_token=?", (_hl.sha256(_ltok.encode()).hexdigest(),)) == 0)
+r = client.post(f"/verify/{_ltok}"); check("legacy QR POST verify first use", r.status_code == 200 and b"Verified" in r.data)
+r = client.post(f"/verify/{_ltok}"); check("legacy QR POST verify second use 410", r.status_code == 410)
+r = client.get("/verify/doesnotexist123"); check("legacy QR verify unknown token 404", r.status_code == 404)
 r = client.get("/qr/new"); check("v2 QR create page", r.status_code == 200)
 r = client.post("/qr/new", data={"kind": "volunteer", "ref_id": "1"}, follow_redirects=True)
 check("v2 QR token create", r.status_code == 200 and b"QR Token" in r.data)
