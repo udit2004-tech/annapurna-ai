@@ -1,0 +1,25 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Run test_app.py
+        run: python test_app.py
+      - name: Run test_pro.py
+        run: python test_pro.py
+      - name: Run test_v4.py
+        run: python test_v4.py
+      - name: Run test_p0_security.py
+        run: python test_p0_security.py
