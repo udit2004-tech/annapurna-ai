@@ -3,6 +3,12 @@ Uses Flask's test client against a fresh seeded DB. Each check prints
 PASS/FAIL and the script exits non-zero if any fail.
 """
 import os, sys, io, json, sqlite3
+from datetime import datetime, timedelta
+# CI fix 2027-01-02: rescue prep time must never be in the future, at ANY hour,
+# so derive it from now (1h ago); derived date handles midnight crossings.
+RESCUE_PREP_DT = datetime.now() - timedelta(hours=1)
+RESCUE_PREP_DATE = RESCUE_PREP_DT.date().isoformat()
+RESCUE_PREP_TIME = RESCUE_PREP_DT.strftime("%H:%M")
 os.chdir(os.path.dirname(__file__))
 os.environ.setdefault("ANNAPURNA_SEED_DEMO", "1")  # local test seeding opt-in (AN-01)
 os.environ.setdefault("ANNAPURNA_DEMO_PASSWORD", "LocalTest123!")
@@ -174,7 +180,7 @@ batch = db().execute("""SELECT b.id FROM inventory_batches b JOIN inventory_item
 r = client.post(f"/pro/rescue/inventory/{batch['id']}/donate",
                 data={"quantity": "20", "food_type": "veg", "packaging": "Crates",
                       "storage_method": "Cold storage", "pickup_location": "Shree Canteen, Pune",
-                      "prep_date": __import__("datetime").date.today().isoformat(), "prep_time": "08:00"},
+                      "prep_date": RESCUE_PREP_DATE, "prep_time": RESCUE_PREP_TIME},
                 follow_redirects=True)
 check("inventory batch creates donation -> safety checklist", r.status_code == 200 and b"safety checklist" in r.data.lower())
 rd = db().execute("SELECT * FROM donations WHERE source_batch_id=?", (batch["id"],)).fetchone()
@@ -182,7 +188,7 @@ check("rescue donation is pending safety, never auto-eligible", rd is not None a
 r = client.post(f"/pro/rescue/inventory/{batch['id']}/donate",
                 data={"quantity": "20", "food_type": "veg", "packaging": "Crates",
                       "storage_method": "Cold storage", "pickup_location": "Shree Canteen, Pune",
-                      "prep_date": __import__("datetime").date.today().isoformat(), "prep_time": "08:00"},
+                      "prep_date": RESCUE_PREP_DATE, "prep_time": RESCUE_PREP_TIME},
                 follow_redirects=True)
 check("same batch cannot be donated twice", db().execute(
     "SELECT COUNT(*) c FROM donations WHERE source_batch_id=?", (batch["id"],)).fetchone()["c"] == 1)
