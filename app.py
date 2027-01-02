@@ -8,7 +8,9 @@ validates on the server, checks the caller's role / membership, writes
 to SQLite in a transaction, and returns a real success or error.
 See PROJECT_STRUCTURE.md for the route-by-route map.
 """
+import hashlib
 import os
+import qrcode
 import re
 import secrets
 import sqlite3
@@ -54,6 +56,12 @@ init_db()
 app.teardown_appcontext(close_db)
 serializer = URLSafeTimedSerializer(app.secret_key)
 
+
+
+def _hash_token(token):
+    # SHA-256 of a 192-bit random token (same as modules_pro._hash_token).
+    # See modules_v2._hash_token for why no salt is used here.
+    return hashlib.sha256(token.encode()).hexdigest()
 
 
 # ---------------------------------------------------------------- CSRF (AN-04)
@@ -769,10 +777,20 @@ def accept_request(rid):
         # Close conflicting pending requests that can no longer be fulfilled.
         db.execute("UPDATE requests SET status='rejected', reason='Quantity allocated to another recipient.' WHERE donation_id=? AND status='pending' AND id!=?", (r["donation_id"], rid))
         db.execute("UPDATE donations SET status='accepted' WHERE id=?", (r["donation_id"],))
+        # P6-S-31: store only the SHA-256 hash of the pickup token (same
+        # pattern as modules_pro._hash_token). The QR image is written at
+        # creation time as assign-<aid>.png so the token never needs to be
+        # recovered from the DB. Pre-fix plaintext tokens are invalidated
+        # by this change (single-use, 48h, demo DB is ephemeral).
         cur = db.execute("""INSERT INTO assignments (donation_id, request_id, status, qr_token, qr_expires)
                             VALUES (?,?, 'assigned', ?, ?)""",
-                         (r["donation_id"], rid, token,
+                         (r["donation_id"], rid, _hash_token(token),
                           (datetime.now() + timedelta(hours=48)).isoformat()))
+        _aid = cur.lastrowid
+        _qrdir = os.path.join("static", "qr")
+        os.makedirs(_qrdir, exist_ok=True)
+        _img = qrcode.make(url_for("verify_qr", token=token, _external=True))
+        _img.save(os.path.join(_qrdir, f"assign-{_aid}.png"))
         aid = cur.lastrowid
         notify(db, r["requested_by"], "Request accepted",
                f"Your request for {r['food_name']} was accepted. Pickup assignment #{aid} created.", f"/tasks")
@@ -932,26 +950,33 @@ def task_qr(aid):
     a = db.execute("SELECT * FROM assignments WHERE id=?", (aid,)).fetchone()
     if not a:
         abort(404)
-    import qrcode
-    path = os.path.join("static", "qr", f"{a['qr_token']}.png")
-    os.makedirs(os.path.dirname(path), exist_ok=True)  # fresh unzip ships no static/qr/ dir
+    # P6-S-31: the QR image is written at acceptance time as assign-<id>.png;
+    # the token itself is stored only as a hash, so a missing image cannot
+    # be regenerated (that would need the plaintext token). Pre-fix tokens
+    # have no image under the new name and show as unavailable.
+    path = os.path.join("static", "qr", f"assign-{aid}.png")
     if not os.path.exists(path):
-        img = qrcode.make(url_for("verify_qr", token=a["qr_token"], _external=True))
-        img.save(path)
-    return render_template("qr.html", a=a, qr_path=f"/static/qr/{a['qr_token']}.png")
+        abort(404, description="QR code unavailable for this assignment (created before the hashed-token fix, or already used).")
+    return render_template("qr.html", a=a, qr_path=f"/static/qr/assign-{aid}.png")
 
 
-@app.route("/verify/<token>")
+@app.route("/verify/<token>", methods=["GET", "POST"])
 def verify_qr(token):
+    # P6-S-31: GET must never burn a one-time token (prefetch/crawler
+    # burns). GET shows a confirm page; only the POST — protected by the
+    # app-wide CSRF check — records the use. Lookup is by SHA-256 hash.
     db = get_db()
     a = db.execute("""SELECT a.*, d.food_name, d.quantity, d.unit FROM assignments a
-        JOIN donations d ON d.id=a.donation_id WHERE a.qr_token=?""", (token,)).fetchone()
+        JOIN donations d ON d.id=a.donation_id WHERE a.qr_token=?""", (_hash_token(token),)).fetchone()
     if not a:
         return render_template("verify.html", ok=False, message="Unknown verification token."), 404
     if a["qr_used"]:
         return render_template("verify.html", ok=False, a=a, message="This QR code has already been used (one-time token)."), 410
     if a["qr_expires"] and datetime.fromisoformat(a["qr_expires"]) < datetime.now():
         return render_template("verify.html", ok=False, a=a, message="This QR code has expired."), 410
+    if request.method != "POST":
+        return render_template("verify.html", ok=None, a=a, confirm=True, token=token,
+                               message="This QR code is valid and unused. Press Confirm to record its one-time use.")
     with db:
         db.execute("UPDATE assignments SET qr_used=1 WHERE id=?", (a["id"],))
     return render_template("verify.html", ok=True, a=a,
