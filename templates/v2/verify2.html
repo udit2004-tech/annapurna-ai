@@ -1,8 +1,14 @@
 {% extends "base.html" %}{% block content %}
 <h1 class="text-xl font-bold text-[#14532D] dark:text-emerald-300">QR Verification</h1>
 <div class="card mt-2 max-w-md">
-{% if ok %}<p class="text-emerald-700 font-bold">✓ Verified</p>{% else %}<p class="text-red-700 font-bold">✗ Not valid</p>{% endif %}
+{% if ok is none %}<p class="text-amber-700 font-bold">Confirm verification</p>
+{% elif ok %}<p class="text-emerald-700 font-bold">✓ Verified</p>
+{% else %}<p class="text-red-700 font-bold">✗ Not valid</p>{% endif %}
 <p class="text-sm mt-1">{{ msg }}</p>
 {% if row %}<p class="text-sm mt-1">Kind: {{ row.kind }} · Reference: {{ row.ref_id or '—' }} · Expires: {{ row.expires_at }}</p>{% endif %}
+{% if confirm %}
+<p class="text-sm mt-2">Opening this link does not use the code — only pressing Confirm below records its one-time use.</p>
+<form method="post" action="/verify2/{{ token }}" class="mt-3"><button class="btn-primary">Confirm verification</button></form>
+{% endif %}
 </div>
 {% endblock %}
