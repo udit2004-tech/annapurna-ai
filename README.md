@@ -45,10 +45,10 @@ All local demo accounts below then use the password you chose. Demo passwords ar
 
 ## Tests
 ```bash
-.venv/bin/python test_app.py         # 85 automated route tests — all passing
-.venv/bin/python test_pro.py         # 42 Professional Edition tests
-.venv/bin/python test_v4.py          # 44 v4 Smart Food Ecosystem tests
-.venv/bin/python test_p0_security.py # 30 P0 security tests — 201 total, all passing
+.venv/bin/python test_app.py         # 98 automated route tests — all passing
+.venv/bin/python test_pro.py         # 48 Professional Edition tests
+.venv/bin/python test_v4.py          # 43 v4 Smart Food Ecosystem tests
+.venv/bin/python test_p0_security.py # 31 P0 security tests — 220 total, all passing
 ```
 
 See `PROJECT_STRUCTURE.md` for the file/route map and `COMPLETION_REPORT.md` for the feature-by-feature report, test results and known limitations. See `TESTING_REPORT.md` for the Professional Edition (v3) verification, including the clean-extraction run.
@@ -83,7 +83,9 @@ Audit and roadmap: `V4_IMPLEMENTATION_REPORT.md`. Additive `modules_v4.py` + `te
 - **Security/DevOps**: security headers on every response, Dockerfile + docker-compose, architecture/ER diagrams in `ARCHITECTURE.md`, payments guide in `PAYMENTS_SETUP.md`.
 
 ### Acceptance criteria — honest status (30 in the brief)
-26 of 30 are implemented and tested in this build (Phase 3: 201 tests passing, up from 197 at P0). The remaining 4 depend on external accounts/weights the user has not supplied, and are implemented as a working interface + labelled fallback + setup guide, not claimed as complete: (17) food-recognition model weights, (19) WhatsApp delivery via Twilio, push via Firebase, and Google Maps live routing/geocoding beyond the key-gated map. Everything else — including RBAC, donation workflow, safety, matching, QR/OTP, GPS, chatbot fallback, PDF/Excel/CSV, admin dashboard, audit logs and tests — is implemented and verified (201 tests, 0 failures, Phase 3; clean-extraction run in TESTING_REPORT.md).
+26 of 30 are implemented and tested in this build (220 tests passing, verified 2027-01-02). The remaining 4 depend on external accounts/weights the user has not supplied, and are implemented as a working interface + labelled fallback + setup guide, not claimed as complete: (17) food-recognition model weights, (19) WhatsApp delivery via Twilio, push via Firebase, and Google Maps live routing/geocoding beyond the key-gated map. Everything else — including RBAC, donation workflow, safety, matching, QR/OTP, GPS, chatbot fallback, PDF/Excel/CSV, admin dashboard, audit logs and tests — is implemented and verified (220 tests, 0 failures; clean-extraction run in TESTING_REPORT.md).
+
+Current deployment note (2027-01-02): the logistics scoping and hashed QR token fix is in this repository and tested, but it is not on the live demo yet. The live demo deploy is pending and planned for 2027-01-03 when the hosting deployment quota resets.
 
 ## v2 modules (Annapurna AI v2)
 
