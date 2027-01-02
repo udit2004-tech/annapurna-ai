@@ -395,13 +395,17 @@ T3["tasks.html"] = """{% extends "base.html" %}{% block content %}
 T3["qr.html"] = """{% extends "base.html" %}{% block content %}
 <div class="bg-white p-6 rounded shadow max-w-md mx-auto text-center"><h1 class="text-2xl font-bold">QR verification — assignment #{{ a.id }}</h1>
 <img src="{{ qr_path }}" alt="QR code for assignment verification" class="mx-auto my-4 w-56 h-56">
-<p class="text-sm">Scan at handover. This is a real server-side, one-time, expiring token (expires {{ a.qr_expires }}). Verification page: <a class="underline break-all" href="/verify/{{ a.qr_token }}">/verify/{{ a.qr_token }}</a></p></div>{% endblock %}"""
+<p class="text-sm">Scan at handover. This is a real server-side, one-time, expiring token (expires {{ a.qr_expires }}). The token itself is stored only as a hash — scan the QR code to verify.</p></div>{% endblock %}"""
 
 T3["verify.html"] = """{% extends "base.html" %}{% block content %}
 <div class="bg-white p-6 rounded shadow max-w-md mx-auto text-center">
-<h1 class="text-2xl font-bold">{% if ok %}✓ Verified{% else %}✗ Not verified{% endif %}</h1>
+<h1 class="text-2xl font-bold">{% if ok is none %}Confirm verification{% elif ok %}✓ Verified{% else %}✗ Not verified{% endif %}</h1>
 <p class="mt-3">{{ message }}</p>
 {% if a %}<p class="mt-2 text-sm">{{ a.food_name }} — {{ a.quantity }} {{ a.unit }} · assignment #{{ a.id }} · status {{ a.status }}</p>{% endif %}
+{% if confirm %}
+<p class="text-sm mt-2">Opening this link does not use the code — only pressing Confirm below records its one-time use.</p>
+<form method="post" action="/verify/{{ token }}" class="mt-3"><button class="bg-emerald-700 text-white px-5 py-2 rounded font-bold">Confirm verification</button></form>
+{% endif %}
 <a href="/" class="inline-block mt-4 underline">Back to homepage</a></div>{% endblock %}"""
 
 T3["emergency.html"] = """{% extends "base.html" %}{% block content %}
