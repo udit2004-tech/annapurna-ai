@@ -7,6 +7,11 @@ import os, sys
 from datetime import datetime, timedelta
 TODAY = datetime.now().strftime("%Y-%m-%d")
 RECENT_TIME = (datetime.now() - timedelta(hours=1)).strftime("%H:%M")  # Phase 3 safety rule: food >4h old is held, so test food must be freshly prepared
+# CI fix 2027-01-02: old-food case must be >4h old at ANY hour, so derive it
+# from now (5h ago) instead of a hardcoded clock time; derived date handles midnight.
+OLD_PREP_DT = datetime.now() - timedelta(hours=5)
+OLD_PREP_DATE = OLD_PREP_DT.strftime("%Y-%m-%d")
+OLD_PREP_TIME = OLD_PREP_DT.strftime("%H:%M")
 TOMORROW_END = (datetime.now() + timedelta(days=1)).strftime("%Y-%m-%dT20:00")
 os.chdir(os.path.dirname(__file__))
 os.environ.setdefault("ANNAPURNA_SEED_DEMO", "1")  # local test seeding opt-in (AN-01)
@@ -71,9 +76,9 @@ did = sqlite3.connect(DB_PATH).execute("SELECT MAX(id) FROM donations").fetchone
 r = client.post(f"/donations/{did}/safety", data={"clean_area": "on", "suitable_containers": "on", "packaging_ok": "on", "storage_method": "Hot holding", "temperature": "65", "prep_time": RECENT_TIME, "confirmed_by": "Kavita Kitchen"}, follow_redirects=True)
 check("safety screening -> eligible", r.status_code == 200 and b"Eligible for Redistribution" in r.data)
 # Phase 3 safety rule: food prepared >4h ago is held, not eligible
-r = client.post("/donations/new", data={"food_name": "Old Test", "category": "rice", "food_type": "veg", "quantity": "5", "prep_date": TODAY, "prep_time": "00:30", "storage_method": "Hot holding", "temperature": "65", "packaging": "Steel", "pickup_location": "Pune", "pickup_end": TOMORROW_END}, follow_redirects=True)
+r = client.post("/donations/new", data={"food_name": "Old Test", "category": "rice", "food_type": "veg", "quantity": "5", "prep_date": OLD_PREP_DATE, "prep_time": OLD_PREP_TIME, "storage_method": "Hot holding", "temperature": "65", "packaging": "Steel", "pickup_location": "Pune", "pickup_end": TOMORROW_END}, follow_redirects=True)
 did_old = sqlite3.connect(DB_PATH).execute("SELECT MAX(id) FROM donations").fetchone()[0]
-r = client.post(f"/donations/{did_old}/safety", data={"clean_area": "on", "suitable_containers": "on", "packaging_ok": "on", "storage_method": "Hot holding", "temperature": "65", "prep_time": "00:30", "confirmed_by": "Kavita"}, follow_redirects=True)
+r = client.post(f"/donations/{did_old}/safety", data={"clean_area": "on", "suitable_containers": "on", "packaging_ok": "on", "storage_method": "Hot holding", "temperature": "65", "prep_time": OLD_PREP_TIME, "confirmed_by": "Kavita"}, follow_redirects=True)
 check("food >4h old is held, not eligible", r.status_code == 200 and b"On Hold" in r.data)
 # spoilage path
 r = client.post("/donations/new", data={"food_name": "Spoiled Test", "category": "rice", "food_type": "veg", "quantity": "5", "prep_date": TODAY, "prep_time": "12:00", "storage_method": "Hot holding", "temperature": "65", "packaging": "Steel", "pickup_location": "Pune", "pickup_end": TOMORROW_END}, follow_redirects=True)
